@@ -5,7 +5,7 @@ from pathlib import Path
 PROJECT_ROOT = Path(SPECPATH)
 
 a = Analysis(
-    ["main_v1.0.0.py"],
+    ["main.py"],
     pathex=[str(PROJECT_ROOT)],
     binaries=[],
     datas=[

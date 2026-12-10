@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication,QComboBox,QDialog,QFileDialog,QFormLa
 from tf3_early_start_manager.models import Installation
 from tf3_early_start_manager.localization import canonical_language
 from tf3_early_start_manager.scanner import SCAN_CACHE_SCHEMA_VERSION
-TARGET_YEAR=1850
+TARGET_YEAR=1800
 LOGGER=logging.getLogger("tf3_early_start_manager")
 
 class SettingsDialogController:
@@ -225,7 +225,7 @@ class SettingsDialogController:
                 restart.show()
                 def launch_restarted_manager() -> None:
                     try:
-                        command = ([sys.executable, "--language-restart"] if getattr(sys, "frozen", False) else [sys.executable, str(self.app_root / "main_v1.0.0.py"), "--language-restart"])
+                        command = ([sys.executable, "--language-restart"] if getattr(sys, "frozen", False) else [sys.executable, str(self.app_root / "main.py"), "--language-restart"])
                         subprocess.Popen(command, cwd=str(self.app_root), close_fds=True)
                     except OSError as exc:
                         LOGGER.error("LOCALE restart failed: %s", exc)

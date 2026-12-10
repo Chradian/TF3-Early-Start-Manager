@@ -14,20 +14,7 @@ from pathlib import Path
 from tf3_early_start_manager.models import Resource
 
 LOGGER = logging.getLogger("tf3_early_start_manager")
-LOGGER = logging.getLogger("tf3_early_start_manager")
-TARGET_YEAR = 1850
 COMPATIBILITY_MOD_ID = "tf3_early_start_compatibility"
-WAREHOUSE_ERA_A_OVERRIDES = {
-    "warehouse_era_a_bulk.metacon.tl": "BULK",
-    "warehouse_era_a_flatbed.metacon.tl": "FLATBED",
-    "warehouse_era_a_goods.metacon.tl": "GOODS",
-    "warehouse_era_a_liquid.metacon.tl": "LIQUID",
-    "warehouse_era_a_universal.metacon.tl": "UNIVERSAL",
-}
-WAREHOUSE_OVERRIDE_IDS = {
-    f"::/warehouses/{filename}": TARGET_YEAR
-    for filename in WAREHOUSE_ERA_A_OVERRIDES
-}
 
 class CompatibilityInstaller:
     def __init__(self, host):
@@ -40,37 +27,40 @@ class CompatibilityInstaller:
         mods.mkdir(parents=True, exist_ok=True)
         target = mods / COMPATIBILITY_MOD_ID
         backup = target.with_name(target.name + ".update_backup")
+        staged = target.with_name(target.name + ".update_staging")
+        if staged.exists():
+            shutil.rmtree(staged)
+        shutil.copytree(generated, staged)
+        for required in ("mod.json", "overrides.json"):
+            if not (staged / required).is_file():
+                shutil.rmtree(staged)
+                raise RuntimeError(f"Generated compatibility mod missing {required}")
         if backup.exists():
-            shutil.rmtree(backup)
+            # A previous failed rollback may have left the only good copy here.
+            shutil.rmtree(staged)
+            raise RuntimeError(f"Previous compatibility backup exists: {backup}")
+        moved_original = False
         try:
             if target.exists():
-                shutil.copytree(target, backup)
-                # Remove only manager-owned paths. This avoids renaming the live
-                # mod directory, which can fail on Windows with WinError 5.
-                for name in ("content", "_metadata"):
-                    owned_dir = target / name
-                    if owned_dir.exists():
-                        shutil.rmtree(owned_dir)
-                for name in ("mod.json", "overrides.json", "early_start_version.json"):
-                    owned_file = target / name
-                    if owned_file.exists():
-                        owned_file.unlink()
-            shutil.copytree(generated, target, dirs_exist_ok=True)
-        except (OSError, shutil.Error):
+                target.rename(backup)
+                moved_original = True
             try:
-                if target.exists():
-                    shutil.rmtree(target)
-                if backup.exists():
-                    shutil.copytree(backup, target)
-            except (OSError, shutil.Error):
-                LOGGER.exception("Compatibility mod rollback failed")
+                staged.rename(target)
+            except OSError:
+                if moved_original and backup.exists() and not target.exists():
+                    backup.rename(target)
+                raise
+        except Exception:
+            # Never delete a preserved backup when rollback is incomplete.
             raise
         finally:
-            if backup.exists():
-                try:
-                    shutil.rmtree(backup)
-                except OSError:
-                    LOGGER.warning("Could not remove update backup: %s", backup)
+            if staged.exists():
+                shutil.rmtree(staged)
+        if moved_original and backup.exists():
+            try:
+                shutil.rmtree(backup)
+            except OSError:
+                LOGGER.warning("Previous compatibility mod backup retained: %s", backup)
 
     def installed_manifest(self) -> dict:
         try:

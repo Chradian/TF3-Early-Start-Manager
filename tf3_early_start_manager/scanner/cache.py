@@ -1,6 +1,6 @@
 """Persistent content-scan cache infrastructure."""
 from __future__ import annotations
-import json, logging, shutil
+import json, logging, shutil, os, tempfile
 from pathlib import Path
 from tf3_early_start_manager.models import Installation, Resource
 LOGGER=logging.getLogger('tf3_early_start_manager')
@@ -32,7 +32,20 @@ class ScanCache:
         if data.get('version')!=SCAN_CACHE_SCHEMA_VERSION or data.get('contentLanguage')!=self.language or (self.installation and data.get('tf3Root')!=str(self.installation.root)): return {}
         return data
     def save(self,data:dict)->None:
-        self.path.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+        path = self.path
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8',
+                    dir=path.parent, prefix='.content_scan-', suffix='.tmp',
+                    delete=False) as stream:
+                temporary = Path(stream.name)
+                json.dump(data, stream, ensure_ascii=False, separators=(',', ':'))
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, path)
+        finally:
+            if temporary is not None and temporary.exists():
+                temporary.unlink()
     def clear(self)->None:
         p=self.path
         if p.is_file(): p.unlink()
@@ -50,7 +63,12 @@ class ScanCache:
             try:
                 r=Resource(str(item['name']),str(item['resourceId']),str(item['domain']),str(item['category']),str(item['extension']),item.get('modifier'),str(item.get('confidence','')),Path(str(item['zipPath'])),str(item['internalPath']),int(item.get('yearFrom',0)),int(item.get('yearTo',0)),int(item.get('yearFrom',0)),int(item.get('yearTo',0)),bool(item.get('metadataCar',False)),str(item.get('carrier','')),bool(item.get('locked',False)),str(item.get('groupKey','')),str(item.get('primaryFile','')),tuple(item.get('relatedFiles',[])),item.get('previewFile'),bool(item.get('internal',False)),tuple((int(x[0]),int(x[1])) for x in item.get('templateTimeline',[]) if isinstance(x,(list,tuple)) and len(x)==2),bool(item.get('templateBased',False)),str(item.get('sourceType','vanilla')),str(item.get('sourceName','Vanilla')),str(item.get('sourceId','')),str(item.get('vehicleRole','')),str(item.get('powerType','')),str(item.get('modDescription','')),str(item.get('sourceNamespace','')))
             except (KeyError,TypeError,ValueError): continue
-            if r.locked:
+            from tf3_early_start_manager.compatibility.analyzer import EARLY_START_REQUIRED_VEHICLE_IDS
+            exact_year = EARLY_START_REQUIRED_VEHICLE_IDS.get(r.resource_id)
+            if r.source_type == 'vanilla' and r.domain == 'vehicle' and exact_year is not None:
+                r.locked = True
+                r.new_year_from = exact_year
+            elif r.locked:
                 vid=Path(r.internal_path).stem.split('.')[0]; r.new_year_from=early_construction.get(r.resource_id,early_car.get(vid,r.year_from))
             result.append(r)
         return result

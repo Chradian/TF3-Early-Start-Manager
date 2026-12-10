@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox,QFrame,QGridLayout,QHBoxLayout,QHeaderView,QLabel,QLineEdit,QPushButton,QSpinBox,QSplitter,QTableView,QTextEdit,QTreeWidget,QVBoxLayout,QWidget
 from .resource_browser import ResourceFilterProxyModel,ResourceTableModel
-TARGET_YEAR=1850
+TARGET_YEAR=1800
 
 class AdvancedModeBuilder:
     def __init__(self,host): object.__setattr__(self,"host",host)
@@ -180,7 +180,7 @@ class AdvancedModeBuilder:
         self.change_from.setChecked(True)
         self.year_spin = QSpinBox()
         self.year_spin.setRange(TARGET_YEAR, 9999)
-        self.year_spin.setValue(1850)
+        self.year_spin.setValue(1800)
         self.change_to = QCheckBox(self.tr("timeline.until"))
         self.until_spin = QSpinBox()
         self.until_spin.setRange(0, 9999)

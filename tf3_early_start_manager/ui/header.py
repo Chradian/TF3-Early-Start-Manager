@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame,QHBoxLayout,QLabel,QPushButton,QVBoxLayout,QWidget
 from tf3_early_start_manager.compatibility.analyzer import EARLY_START_CAR_PRESET, EARLY_START_CONSTRUCTION_PRESET
-WAREHOUSE_OVERRIDE_IDS={f"::/warehouses/{name}":1850 for name in ("warehouse_era_a_bulk.metacon.tl","warehouse_era_a_flatbed.metacon.tl","warehouse_era_a_goods.metacon.tl","warehouse_era_a_liquid.metacon.tl","warehouse_era_a_universal.metacon.tl")}
+WAREHOUSE_OVERRIDE_IDS={f"::/warehouses/{name}":1800 for name in ("warehouse_era_a_bulk.metacon.tl","warehouse_era_a_flatbed.metacon.tl","warehouse_era_a_goods.metacon.tl","warehouse_era_a_liquid.metacon.tl","warehouse_era_a_universal.metacon.tl")}
 
 class HeaderController:
     def __init__(self,host):
@@ -221,6 +221,8 @@ class HeaderController:
                 EARLY_START_CAR_PRESET[coach_id],
             )
         required.update(EARLY_START_CONSTRUCTION_PRESET)
+        required["::/stations/water/harbor_modular_era_a_small.metacon.tl"] = 1800
+        required["::/stations/water/harbor_modular_era_a_large.metacon.tl"] = 1800
         required.update(WAREHOUSE_OVERRIDE_IDS)
         actual = {x.get("resourceId"): x.get("newYearFrom") for x in manifest.get("overrides", []) if isinstance(x, dict)}
         profile_ok = all(actual.get(k) == v for k, v in required.items())

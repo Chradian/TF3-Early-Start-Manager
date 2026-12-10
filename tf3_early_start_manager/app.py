@@ -14,22 +14,15 @@ from tf3_early_start_manager.ui.main_window import MainWindow
 from tf3_early_start_manager.version import APP_NAME
 
 
-def run() -> int:
-    if sys.platform == "win32":
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
-            "TF3EarlyStartManager.1.0"
-        )
-
-    app = QApplication(sys.argv)
-
-    icon_path = RESOURCE_ROOT / "assets" / "TF3_Early_Start_Manager.ico"
-    app.setWindowIcon(QIcon(str(icon_path)))
-
 def run(argv: list[str] | None = None) -> int:
     """Create the Qt application, show MainWindow and return the Qt exit code."""
     args = sys.argv if argv is None else argv
     app = QApplication(args)
     app.setApplicationName(APP_NAME)
+    icon_path = RESOURCE_ROOT / "assets" / "TF3_Early_Start_Manager.ico"
+    if icon_path.is_file():
+        app.setWindowIcon(QIcon(str(icon_path)))
+
 
     language_restart = "--language-restart" in args
     splash = None
@@ -49,6 +42,9 @@ def run(argv: list[str] | None = None) -> int:
         app.processEvents()
 
     window = MainWindow()
+    if icon_path.is_file():
+        window.setWindowIcon(QIcon(str(icon_path)))
+
     window.show()
     if splash is not None:
         splash.finish(window)

@@ -6,7 +6,7 @@ from PySide6.QtGui import QColor
 from tf3_early_start_manager.models import Resource
 from tf3_early_start_manager.scanner.classifier import vehicle_navigation_category
 
-TARGET_YEAR = 1850
+TARGET_YEAR = 1800
 REFERENCE_YEAR = 1900
 INTERNAL_YEAR_SENTINEL = 100000
 SCAN_DOMAINS = ("vehicle", "depots", "stations", "warehouses", "infrastructure", "buildings", "industries", "assets")

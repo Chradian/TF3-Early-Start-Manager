@@ -1,68 +1,40 @@
 from __future__ import annotations
 
-from tf3_early_start_manager.version import APP_NAME, APP_VERSION
-
-
-import binascii
-import ctypes
 import gettext
-import hashlib
 import json
 import logging
 import logging.handlers
-import os
 import re
 import shutil
-import subprocess
-import sys
 import time
-import zipfile
 from collections.abc import Iterable
-from ctypes import wintypes
 from pathlib import Path
 
-from tf3_early_start_manager.paths import APP_ROOT, RESOURCE_ROOT
-
 from PySide6.QtCore import (
-    QAbstractTableModel,
     QModelIndex,
     QSettings,
-    QSortFilterProxyModel,
     Qt,
     QThread,
     QTimer,
     Signal,
     Slot,
 )
-from PySide6.QtGui import QAction, QColor, QGuiApplication, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QApplication,
-    QCheckBox,
-    QComboBox,
     QDialog,
-    QFileDialog,
-    QFormLayout,
-    QFrame,
     QHBoxLayout,
-    QHeaderView,
     QLabel,
-    QLineEdit,
     QMainWindow,
-    QMenu,
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QSpinBox,
-    QSplashScreen,
-    QSplitter,
     QStackedWidget,
-    QTableView,
-    QTextEdit,
-    QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
+
+from tf3_early_start_manager.paths import APP_ROOT, RESOURCE_ROOT
+from tf3_early_start_manager.version import APP_NAME, APP_VERSION
 
 LOG_DIR = APP_ROOT / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -82,41 +54,41 @@ if not LOGGER.handlers:
 SCAN_RELEVANT_SUFFIXES = (".lua", ".tl", ".mdl", ".tga", ".png", ".jpg", ".jpeg")
 SCAN_IMAGE_SUFFIXES = (".tga", ".png", ".jpg", ".jpeg")
 STEAM_APP_ID = "3493540"
-TARGET_YEAR = 1850
+TARGET_YEAR = 1800
 REFERENCE_YEAR = 1900
 INTERNAL_YEAR_SENTINEL = 100000
 
 GUI_TARGET_RESOURCE = "gui/menu/new_game_react_util.tl"
 GUI_VANILLA_BYTES = b"local YearParams = {1900, 2020, 10}"
-GUI_PATCHED_BYTES = b"local YearParams = {1850, 2020, 10}"
+GUI_PATCHED_BYTES = b"local YearParams = {1800, 2020, 10}"
 COMPATIBILITY_MOD_ID = "tf3_early_start_compatibility"
 PATCH_STATE_FORMAT = 3
 
 EARLY_START_CAR_PRESET = {
     # Required AI road-traffic pool.
-    "coach_01": 1850,
-    "coach_02": 1850,
-    "coach_03": 1850,
-    "coach_04": 1870,
-    "coach_05": 1870,
-    "coach_06": 1870,
+    "coach_01": 1800,
+    "coach_02": 1800,
+    "coach_03": 1800,
+    "coach_04": 1800,
+    "coach_05": 1800,
+    "coach_06": 1800,
     # Historical player vehicles included in the Easy 1850 baseline.
-    "american_post_coach": 1850,
-    "droshky": 1850,
-    "double_horse": 1850,
-    "double_horse_cargo": 1850,
+    "american_post_coach": 1800,
+    "droshky": 1800,
+    "double_horse": 1800,
+    "double_horse_cargo": 1800,
 }
 
 EARLY_START_CONSTRUCTION_PRESET = {
-    "::/depots/rail/rail_depot.con.lua": 1850,
-    "::/depots/rail/rail_maint_station.con.lua": 1850,
-    "::/depots/road/road_depot/road_depot.con.lua": 1850,
-    "::/depots/road/road_maint_station.con.lua": 1850,
-    "::/depots/road/tram_depot/tram_depot.con.lua": 1850,
-    "::/depots/water/water_depot.con.lua": 1850,
-    "::/depots/water/water_maint_station.con.lua": 1850,
-    "::/stations/rail/modular_station/modular_station.con.lua": 1850,
-    "::/stations/street/modular_street_station/modular_terminal.con.lua": 1850,
+    "::/depots/rail/rail_depot.con.lua": 1800,
+    "::/depots/rail/rail_maint_station.con.lua": 1800,
+    "::/depots/road/road_depot/road_depot.con.lua": 1800,
+    "::/depots/road/road_maint_station.con.lua": 1800,
+    "::/depots/road/tram_depot/tram_depot.con.lua": 1800,
+    "::/depots/water/water_depot.con.lua": 1800,
+    "::/depots/water/water_maint_station.con.lua": 1800,
+    "::/stations/rail/modular_station/modular_station.con.lua": 1800,
+    "::/stations/street/modular_street_station/modular_terminal.con.lua": 1800,
 }
 WAREHOUSE_ERA_A_OVERRIDES = {
     "warehouse_era_a_bulk.metacon.tl": "BULK",
@@ -180,32 +152,27 @@ ENGINE_TYPE_RE = re.compile(r'\btype\s*=\s*["\'](STEAM|DIESEL|ELECTRIC)["\']', r
 PASSENGER_CARGO_SUFFIX = "/cargos/passengers/passengers.cargo"
 
 
+from tf3_early_start_manager.compatibility import (
+    CompatibilityAnalyzer,
+    CompatibilityGenerator,
+    CompatibilityInstaller,
+)
 from tf3_early_start_manager.models import Installation, Resource
-from tf3_early_start_manager.ui import ResourceFilterProxyModel, ResourceTableModel
-from tf3_early_start_manager.ui.easy_mode import EasyModeBuilder
-from tf3_early_start_manager.ui.advanced_mode import AdvancedModeBuilder
-from tf3_early_start_manager.ui.header import HeaderController
-from tf3_early_start_manager.ui.settings_dialog import SettingsDialogController
-from tf3_early_start_manager.ui.resource_tree import ResourceTreeController
-from tf3_early_start_manager.ui.resource_preview import ResourcePreviewController
-from tf3_early_start_manager.ui.resource_controller import ResourceSelectionController
-from tf3_early_start_manager.compatibility import CompatibilityAnalyzer, CompatibilityGenerator, CompatibilityInstaller
 from tf3_early_start_manager.scanner import (
-    SCAN_CACHE_SCHEMA_VERSION,
     ScanCache,
 )
 from tf3_early_start_manager.scanner.service import ScannerService
 from tf3_early_start_manager.tf3 import InstallationService
-from tf3_early_start_manager.tf3.patch_state import PatchService as PatchStateService
-from tf3_early_start_manager.tf3.gui_patch import PatchService as GuiPatchService
 from tf3_early_start_manager.tf3 import start_game as launch_tf3
-
-
-
-
-from tf3_early_start_manager.scanner.classifier import vehicle_navigation_category
-
-
+from tf3_early_start_manager.tf3.gui_patch import PatchService as GuiPatchService
+from tf3_early_start_manager.tf3.patch_state import PatchService as PatchStateService
+from tf3_early_start_manager.ui.advanced_mode import AdvancedModeBuilder
+from tf3_early_start_manager.ui.easy_mode import EasyModeBuilder
+from tf3_early_start_manager.ui.header import HeaderController
+from tf3_early_start_manager.ui.resource_controller import ResourceSelectionController
+from tf3_early_start_manager.ui.resource_preview import ResourcePreviewController
+from tf3_early_start_manager.ui.resource_tree import ResourceTreeController
+from tf3_early_start_manager.ui.settings_dialog import SettingsDialogController
 
 
 class DirectoryInfo:
@@ -289,7 +256,6 @@ class ScanProgressDialog(QDialog):
 
 from tf3_early_start_manager.localization import (
     LanguageResolver,
-    canonical_language,
     initial_ui_language,
 )
 
@@ -568,6 +534,11 @@ class MainWindow(QMainWindow):
                 self.tr("tooltips.changed_sources", sources=changed_text)
             )
             self.source_status.setStyleSheet("color:#f0b35a;font-weight:600;")
+        elif self.scan_cache_summary()[1] == 0:
+            # A source snapshot is not evidence that resources were scanned.
+            self.source_status.setText(self.tr("status.content_not_scanned"))
+            self.source_status.setToolTip("")
+            self.source_status.setStyleSheet("color:#a0a0a0;")
         else:
             self.source_status.setText(self.tr("status.content_up_to_date"))
             self.source_status.setToolTip(
@@ -752,6 +723,7 @@ class MainWindow(QMainWindow):
             return
         self.resources = resources
         self._merge_installed_overrides()
+        self.ensure_required_early_start_overrides()
         self._rebuild_tree_categories()
         self.select_all_resources()
         self.resource_model.set_resources(self.resources)
@@ -822,7 +794,10 @@ class MainWindow(QMainWindow):
         d=getattr(self,"scan_dialog",None)
         if d and d.cancelled_by_user: self._pending_scan_resources=[]; d.reject(); self.scan_dialog=None; return
         stage=self._scan_prepare_stage
-        if stage==0: self.resources=self._pending_scan_resources; self._merge_installed_overrides()
+        if stage==0:
+            self.resources=self._pending_scan_resources
+            self._merge_installed_overrides()
+            self.ensure_required_early_start_overrides()
         elif stage==1: self._rebuild_tree_categories(); self.select_all_resources()
         elif stage==2:
             h=self.resource_table.horizontalHeader(); section=h.sortIndicatorSection(); order=h.sortIndicatorOrder(); self.resource_proxy.setDynamicSortFilter(False)
@@ -904,20 +879,40 @@ class MainWindow(QMainWindow):
 
 
     def stale_installed_override_count(self) -> int:
+        """Count removed scan overrides, excluding known generator-managed resources.
+
+        Era-A crossings and characters are not regular scanner rows. The five
+        warehouses are also generated separately. Do not mark these as stale.
+        """
         manifest = self.installed_manifest()
+        overrides = manifest.get("overrides", [])
+        current_ids = {resource.resource_id for resource in self.resources}
+        current_ids.update(WAREHOUSE_OVERRIDE_IDS)
+        # Generator-managed modular harbor is not guaranteed to appear in
+        # scanner rows because the .con.lua has no availability field.
+        current_ids.add("::/stations/water/harbor_modular_era_a_small.metacon.tl")
+        current_ids.add("::/stations/water/harbor_modular_era_a_large.metacon.tl")
+        crossing_names = ("era_a_eu", "era_a_ru", "era_a_us")
+        character_names = (
+            "era_a_driver_rail", "era_a_driver_road", "era_a_driver_water",
+            *(f"era_a_man_{n:02d}" for n in range(1, 5)),
+            *(f"era_a_wom_{n:02d}" for n in range(1, 5)),
+        )
+        current_ids.update(
+            f"::/railroad_crossing/{name}/{name}.rcr.lua" for name in crossing_names
+        )
+        current_ids.update(
+            f"::/characters/{name}/{name}.mdl" for name in character_names
+        )
         installed_ids = {
             str(item.get("resourceId"))
-            for item in manifest.get("overrides", [])
+            for item in overrides
             if isinstance(item, dict) and item.get("resourceId")
         }
-        current_ids = {resource.resource_id for resource in self.resources}
-        # Warehouse resource overrides are generated independently from scan rows.
-        current_ids.update(WAREHOUSE_OVERRIDE_IDS)
-        return len(installed_ids - current_ids)
-
-
-
-
+        stale = installed_ids - current_ids
+        if stale:
+            LOGGER.info("Compatibility stale resource IDs: %s", sorted(stale))
+        return len(stale)
 
     # ------------------------------------------------------------------
     # Companion runtime mod
@@ -937,11 +932,36 @@ class MainWindow(QMainWindow):
     def installed_manifest(self) -> dict:
         return self.compatibility_installer.installed_manifest()
 
+    def ensure_required_early_start_overrides(self) -> None:
+        """Keep required Vanilla Early Start overrides in both UI modes."""
+        from tf3_early_start_manager.compatibility.analyzer import EARLY_START_REQUIRED_VEHICLE_IDS
+        for resource in self.resources:
+            if resource.source_type != "vanilla":
+                continue
+
+            exact_year = EARLY_START_REQUIRED_VEHICLE_IDS.get(resource.resource_id)
+            if resource.domain == "vehicle" and exact_year is not None:
+                resource.new_year_from = exact_year
+                resource.locked = True
+                continue
+
+            vehicle_id = Path(resource.internal_path).stem.split(".")[0]
+            if resource.domain == "vehicle" and vehicle_id in EARLY_START_CAR_PRESET:
+                resource.new_year_from = EARLY_START_CAR_PRESET[vehicle_id]
+                resource.locked = True
+                continue
+
+            construction_year = EARLY_START_CONSTRUCTION_PRESET.get(resource.resource_id)
+            if construction_year is not None:
+                resource.new_year_from = construction_year
+                resource.locked = True
+
     def install_current_overrides(self) -> None:
         self.invalidate_health_cache("compat-update-start")
         try:
             LOGGER.info("INSTALL_COMPAT start")
 
+            self.ensure_required_early_start_overrides()
             resources = self.changed_supported_resources()
             LOGGER.info(
                 "INSTALL_COMPAT changed resources=%d",
@@ -1070,25 +1090,23 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, self.tr("dialogs.patch_title"), self.tr("dialogs.configure_tf3_first"))
             return
         try:
+            before_health, _ = self.patch_health()
             self.patch_gui()
             if not self.resources:
                 self.load_cached_resources_on_startup()
             if not self.resources:
-                raise RuntimeError("No content scan data available. Run Scan Content once, then install the 1850 patch again.")
-            # v0.6.2 Easy Mode explicitly applies the tested historical baseline.
-            # Advanced Mode may add further user overrides, but Easy Mode always
-            # includes these required/default 1850 resources.
-            for resource in self.resources:
-                vehicle_id = Path(resource.internal_path).stem.split(".")[0]
-                if resource.source_type == "vanilla" and resource.domain == "vehicle" and vehicle_id in EARLY_START_CAR_PRESET:
-                    resource.new_year_from = EARLY_START_CAR_PRESET[vehicle_id]
-                    resource.locked = True
-                construction_year = EARLY_START_CONSTRUCTION_PRESET.get(resource.resource_id) if resource.source_type == "vanilla" else None
-                if construction_year is not None:
-                    resource.new_year_from = construction_year
-                    resource.locked = True
+                raise RuntimeError("No content scan data available. Run Scan Content once, then install the Early Start patch again.")
+            self.ensure_required_early_start_overrides()
             generated = self.generate_compatibility_mod(self.changed_supported_resources())
             self.install_generated_mod(generated)
+            if before_health in {"vanilla", "update_vanilla"}:
+                from tf3_early_start_manager.tf3.settings_year_migration import (
+                    migrate_start_year_index,
+                )
+                try:
+                    LOGGER.info("%s", migrate_start_year_index(self.installation.root))
+                except OSError as exc:
+                    LOGGER.warning("Settings year-index migration skipped: %s", exc)
             self.refresh_easy_status()
             self.refresh_source_status()
             QMessageBox.information(self, self.tr("dialogs.patch_title"), self.tr("dialogs.patch_installed"))
@@ -1100,16 +1118,11 @@ class MainWindow(QMainWindow):
         if not self.installation:
             return
         try:
-            backup = self.gui_backup()
-            health, _message = self.patch_health(); state = self.load_patch_state()
-            current_exe = self.tf3_executable_fingerprint()
-            if health in {"changed", "update_vanilla", "legacy"} or self.executable_changed(state.get("tf3Executable", {}), current_exe):
-                raise RuntimeError("TF3 version/files changed. Refusing to restore an old gui.zip backup.")
-            if backup.is_file():
-                backup_hash = self.sha256_file(backup); expected_hash = state.get("backupSha256") if state else None
-                if expected_hash and backup_hash != expected_hash: raise RuntimeError("Backup SHA-256 does not match the recorded patch state.")
-                shutil.copy2(backup, self.installation.gui_zip)
-            if self.patch_state_path().is_file(): self.patch_state_path().unlink()
+            # Revert only when both current patch and vanilla backup are trusted.
+            # This also permits a fully verified legacy state without weakening checks.
+            self.patch_state_service.restore_trusted_gui_backup()
+            if self.patch_state_path().is_file():
+                self.patch_state_path().unlink()
             mod = self.userdata_mods_dir() / COMPATIBILITY_MOD_ID
             if mod.exists():
                 shutil.rmtree(mod)

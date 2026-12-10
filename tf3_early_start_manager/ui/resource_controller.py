@@ -5,9 +5,9 @@ from pathlib import Path
 from PySide6.QtWidgets import QMessageBox
 from tf3_early_start_manager.models import Resource
 LOGGER = logging.getLogger("tf3_early_start_manager")
-TARGET_YEAR=1850
-EARLY_START_CAR_PRESET={"coach_01":1850,"coach_02":1850,"coach_03":1850,"coach_04":1870,"coach_05":1870,"coach_06":1870,"american_post_coach":1850,"droshky":1850,"double_horse":1850,"double_horse_cargo":1850}
-EARLY_START_CONSTRUCTION_PRESET={"::/depots/rail/rail_depot.con.lua":1850,"::/depots/rail/rail_maint_station.con.lua":1850,"::/depots/road/road_depot/road_depot.con.lua":1850,"::/depots/road/road_maint_station.con.lua":1850,"::/depots/road/tram_depot/tram_depot.con.lua":1850,"::/depots/water/water_depot.con.lua":1850,"::/depots/water/water_maint_station.con.lua":1850,"::/stations/rail/modular_station/modular_station.con.lua":1850,"::/stations/street/modular_street_station/modular_terminal.con.lua":1850}
+TARGET_YEAR=1800
+EARLY_START_CAR_PRESET={"coach_01":1800,"coach_02":1800,"coach_03":1800,"coach_04":1800,"coach_05":1800,"coach_06":1800,"american_post_coach":1800,"droshky":1800,"double_horse":1800,"double_horse_cargo":1800}
+EARLY_START_CONSTRUCTION_PRESET={"::/depots/rail/rail_depot.con.lua":1800,"::/depots/rail/rail_maint_station.con.lua":1800,"::/depots/road/road_depot/road_depot.con.lua":1800,"::/depots/road/road_maint_station.con.lua":1800,"::/depots/road/tram_depot/tram_depot.con.lua":1800,"::/depots/water/water_depot.con.lua":1800,"::/depots/water/water_maint_station.con.lua":1800,"::/stations/rail/modular_station/modular_station.con.lua":1800,"::/stations/street/modular_street_station/modular_terminal.con.lua":1800}
 
 class ResourceSelectionController:
     def __init__(self, host):
@@ -62,6 +62,9 @@ class ResourceSelectionController:
             QMessageBox.information(self, self.tr("dialogs.timeline_title"), self.tr("dialogs.select_timeline_bounds"))
             return
         year, until = self.year_spin.value(), self.until_spin.value()
+        if self.change_from.isChecked() and not 1800 <= year <= 9999:
+            QMessageBox.warning(self, self.tr("dialogs.timeline_title"), self.tr("dialogs.invalid_timeline_bounds"))
+            return
         if self.change_from.isChecked() and self.change_to.isChecked() and until > 0 and until < year:
             QMessageBox.warning(self, self.tr("dialogs.timeline_title"), self.tr("dialogs.invalid_timeline_bounds"))
             return
@@ -92,9 +95,13 @@ class ResourceSelectionController:
             old = resource.new_year_from
             if resource.locked:
                 vehicle_id = Path(resource.internal_path).stem.split(".")[0]
-                resource.new_year_from = EARLY_START_CONSTRUCTION_PRESET.get(
+                from tf3_early_start_manager.compatibility.analyzer import EARLY_START_REQUIRED_VEHICLE_IDS
+                resource.new_year_from = EARLY_START_REQUIRED_VEHICLE_IDS.get(
                     resource.resource_id,
-                    EARLY_START_CAR_PRESET.get(vehicle_id, resource.year_from),
+                    EARLY_START_CONSTRUCTION_PRESET.get(
+                        resource.resource_id,
+                        EARLY_START_CAR_PRESET.get(vehicle_id, resource.year_from),
+                    ),
                 )
             else:
                 resource.new_year_from = resource.year_from

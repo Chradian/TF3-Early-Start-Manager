@@ -126,6 +126,8 @@ class ContentScanWorker(QObject):
                         ]
                         loose_stats = [p.stat() for p in loose_files]
                         size_value = sum(stat.st_size for stat in loose_stats)
+                        change_value = max((stat.st_ctime_ns for stat in loose_stats), default=0)
+                        file_count = len(loose_files)
                         mtime_value = max((stat.st_mtime_ns for stat in loose_stats), default=0)
                         signature_elapsed = time.perf_counter() - signature_started
                         signature_seconds[source_type] = signature_seconds.get(source_type, 0.0) + signature_elapsed
@@ -135,6 +137,8 @@ class ContentScanWorker(QObject):
                         stat = zp.stat()
                         size_value = stat.st_size
                         mtime_value = stat.st_mtime_ns
+                        change_value = stat.st_ctime_ns
+                        file_count = 1
                     rel = f"{source_type}:{source_id}:{'dir' if is_loose else 'zip'}:{zp.resolve()}"
                 except OSError:
                     continue
@@ -144,6 +148,8 @@ class ContentScanWorker(QObject):
                     and isinstance(cached, dict)
                     and cached.get("size") == size_value
                     and cached.get("mtimeNs") == mtime_value
+                    and cached.get("ctimeNs") == change_value
+                    and cached.get("fileCount") == file_count
                     and cached.get("domain") == domain
                     and cached.get("sourceType") == source_type
                 )
@@ -174,7 +180,8 @@ class ContentScanWorker(QObject):
                     new_cache["archives"][rel] = cached
                 else:
                     new_cache["archives"][rel] = {
-                        "size": size_value, "mtimeNs": mtime_value, "domain": domain,
+                        "size": size_value, "mtimeNs": mtime_value, "ctimeNs": change_value,
+                        "fileCount": file_count, "domain": domain,
                         "sourceType": source_type, "sourceName": source_name, "sourceId": source_id, "sourceNamespace": source_namespace,
                         "resources": [self.scanner.resource_to_cache(r) for r in resources],
                     }

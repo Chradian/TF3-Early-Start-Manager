@@ -14,14 +14,14 @@
     "exit": "Beenden",
     "expand_all": "Alle aufklappen",
     "collapse_all": "Alle zuklappen",
-    "install_patch": "1850-Patch installieren",
-    "install_update_compatibility": "Compatibility Mod installieren / aktualisieren",
+    "install_patch": "Early Start Patch installieren",
+    "install_update_compatibility": "Kompatibilitäts-Mod installieren/aktualisieren",
     "reset_selected": "Auswahl zurücksetzen",
-    "revert_patch": "1850-Patch zurücksetzen",
+    "revert_patch": "Early Start Patch zurücksetzen",
     "save": "Speichern",
     "scan_content": "Inhalte scannen",
     "settings": "Einstellungen",
-    "update_compatibility": "Compatibility Mod aktualisieren",
+    "update_compatibility": "Kompatibilitäts-Mod aktualisieren",
     "close": "Schließen",
     "easy_mode": "Einfacher Modus",
     "advanced_mode": "Erweiterter Modus"
@@ -33,7 +33,7 @@
   "filters": {
     "force_rescan": "Vollständigen Neuscan erzwingen",
     "only_changes": "Nur Änderungen",
-    "original_1850_1900": "Original 1850–1900",
+    "original_1850_1900": "Original 1800–1900",
     "show_all": "Alle anzeigen"
   },
   "game": {
@@ -88,7 +88,7 @@
   },
   "sections": {
     "cache": "Cache",
-    "early_start": "Early Start 1850",
+    "early_start": "Early Start",
     "getting_started": "Erste Schritte",
     "resources": "Ressourcen",
     "sources": "Quellen:",
@@ -113,17 +113,18 @@
     "vanilla": "Vanilla"
   },
   "status": {
-    "checking_content": "Inhalte werden geprüft...",
+    "checking_content": "Inhalte werden geprüft …",
     "content_up_to_date": "✓ Inhalte aktuell",
     "resources_count": "{count} Ressourcen",
     "resources_loaded_cache": "{count} Ressourcen aus Cache geladen",
     "visible_resources": "{visible} / {total} Ressourcen",
     "tf3_not_configured": "⚠ TF3 nicht konfiguriert",
     "patch_revalidation_required": "⚠ TF3-Patch muss erneut geprüft werden",
-    "patch_missing": "⚠ 1850-Patch fehlt",
-    "compatibility_update_required": "⚠ Compatibility Mod muss aktualisiert werden",
+    "patch_missing": "⚠ Early Start Patch fehlt",
+    "compatibility_update_required": "⚠ Kompatibilitäts-Mod muss aktualisiert werden",
     "changes_detected": "⚠ Änderungen erkannt",
-    "invalid_tf3_installation": "Ungültige TF3-Installation"
+    "invalid_tf3_installation": "Ungültige TF3-Installation",
+    "content_not_scanned": "Inhalte noch nicht gescannt"
   },
   "table": {
     "status": "Status",
@@ -141,36 +142,36 @@
   },
   "tooltips": {
     "expand_all_resources": "Alle Ressourcenkategorien aufklappen",
-    "install_patch": "Installiert die vollständige Early-Start-1850-Basis, den GUI-Patch und die Compatibility Mod",
-    "install_update_compatibility": "Aktualisiert die Compatibility Mod mit den im erweiterten Modus konfigurierten Verfügbarkeitsänderungen",
-    "revert_patch": "Stellt die Vanilla-Startjahr-Konfiguration wieder her und entfernt die Compatibility Mod",
-    "update_compatibility": "Erzeugt die Compatibility Mod mit den aktuellen Verfügbarkeitsänderungen neu",
+    "install_patch": "Installiert den Early Start Patch (ab 1800, Standardjahr 1850) und aktualisiert den Kompatibilitäts-Mod.",
+    "install_update_compatibility": "Aktualisiert den Kompatibilitäts-Mod mit den Änderungen aus dem erweiterten Modus.",
+    "revert_patch": "Stellt die ursprüngliche Startjahr-Konfiguration wieder her und entfernt den Kompatibilitäts-Mod.",
+    "update_compatibility": "Erstellt den Kompatibilitäts-Mod mit den aktuellen Verfügbarkeitsänderungen neu.",
     "collapse_all_resources": "Alle Ressourcenkategorien zuklappen",
-    "required_1850": "Für die 1850-Basis erforderlich",
-    "source_status": "Schnellprüfung auf TF3-Patches und Änderungen an installierten Mod.IO-/lokalen Mods",
-    "show_all_resources": "Zeigt technische, Gruppen-, Support- und normalerweise ausgeblendete Ressourcen an.",
-    "select_resource_file": "Die konkrete Ressourcendatei im Explorer auswählen",
-    "select_archive": "Das enthaltene ZIP-Archiv im Explorer auswählen",
-    "patch_missing": "TF3 verwendet aktuell das Vanilla-Startjahr 1900. Möglicherweise hat ein Spielupdate die gui.zip wiederhergestellt.",
-    "stale_overrides": "{count} installierte Überschreibung(en) stimmen nicht mehr mit den gescannten Ressourcen überein. Aktualisiere die Compatibility Mod, um veraltete Einträge zu entfernen.",
-    "changed_sources": "Geänderte Quellen: {sources}. Führe „Inhalte scannen“ für eine inkrementelle Aktualisierung aus.",
-    "no_source_changes": "Seit dem letzten vollständigen Inhaltsscan wurden keine Änderungen auf Quellenebene erkannt."
+    "required_1850": "Für Early Start ab 1800 erforderlich.",
+    "source_status": "Schnellprüfung der TF3-Patches sowie Änderungen an installierten lokalen und Mod.IO-Mods.",
+    "show_all_resources": "Zeigt auch technische, gruppierte, unterstützende und normalerweise verborgene Ressourcen.",
+    "select_resource_file": "Konkrete Ressourcendatei auswählen.",
+    "select_archive": "Zugehöriges ZIP-Archiv auswählen.",
+    "patch_missing": "TF3 verwendet derzeit das ursprüngliche Startjahr 1900. Ein Spielupdate könnte gui.zip zurückgesetzt haben.",
+    "stale_overrides": "{count} installierte Overrides passen nicht mehr zu den gescannten Ressourcen. Aktualisiere den Kompatibilitäts-Mod, um veraltete Einträge zu entfernen.",
+    "changed_sources": "Geänderte Quellen: {sources}. Starte einen Scan zur Aktualisierung.",
+    "no_source_changes": "Seit dem letzten vollständigen Scan wurden keine Änderungen an Quellen erkannt."
   },
   "health": {
     "backup_available": "✓ Backup: verfügbar",
     "backup_missing": "○ Backup: noch nicht erstellt",
-    "compat_installed": "✓ Compatibility Mod: installiert ({count} Overrides)",
-    "compat_missing": "○ Compatibility Mod: nicht installiert",
+    "compat_installed": "✓ Kompatibilitäts-Mod installiert ({count} Overrides)",
+    "compat_missing": "○ Kompatibilitäts-Mod nicht installiert",
     "patch_changed": "⚠ Startjahr-Patch: TF3-Dateien geändert",
-    "patch_rebuild": "⚠ TF3-Update: 1850-Patch neu erstellen",
+    "patch_rebuild": "⚠ TF3-Update: Early Start Patch neu erstellen",
     "patch_revalidate": "⚠ TF3-Update: Patch intakt, erneut prüfen",
     "patch_revalidation": "⚠ Startjahr-Patch: erneute Prüfung erforderlich",
     "patch_unavailable": "! Startjahr-Patch: nicht verfügbar",
     "patch_unknown": "! Startjahr-Patch: unbekannt",
-    "patch_vanilla": "○ Startjahr-Patch: Vanilla 1900",
-    "patch_verified": "✓ Startjahr-Patch: 1850 verifiziert",
-    "profile_missing": "○ 1850-Kompatibilität: fehlt/unvollständig",
-    "profile_ready": "✓ 1850-Kompatibilität: KI-Verkehr + Konstruktionen bereit",
+    "patch_vanilla": "○ Startjahr-Patch: Originalzustand (1900)",
+    "patch_verified": "✓ Early Start Patch verifiziert (ab 1800)",
+    "profile_missing": "○ Early Start Kompatibilität: fehlt/unvollständig",
+    "profile_ready": "✓ Early Start Kompatibilität: KI-Verkehr und Gebäude bereit",
     "ready": "BEREIT — Compatibility Mod in TF3 manuell aktivieren",
     "game_not_detected": "✕ Transport Fever 3: nicht erkannt",
     "unavailable": "○ nicht verfügbar",
@@ -186,19 +187,19 @@
     "scan_title": "Scan",
     "configure_tf3_first": "Konfiguriere zuerst die TF3-Installation in den Einstellungen.",
     "timeline_title": "Zeitleiste",
-    "select_timeline_bounds": "Wähle zuerst „Von“ und/oder „Bis“ aus.",
-    "patch_title": "1850-Patch",
+    "select_timeline_bounds": "Wähle zuerst „Ab“ und/oder „Bis“.",
+    "patch_title": "Early Start Patch",
     "open_file_location_title": "Dateispeicherort öffnen",
     "log_title": "Log",
     "compatibility_title": "Compatibility Mod",
-    "compatibility_installed": "Die Compatibility Mod wurde installiert bzw. aktualisiert. Aktiviere sie manuell in TF3 für das gewünschte Spiel oder Preset.",
+    "compatibility_installed": "Kompatibilitäts-Mod installiert/aktualisiert. Aktiviere ihn in TF3 für das gewünschte Spiel oder Preset.",
     "install_update_failed": "Installation / Aktualisierung fehlgeschlagen:\n\n{error}",
     "open_source_folder_title": "Quellordner öffnen",
     "content_scan_title": "Inhaltsscan",
-    "invalid_timeline_bounds": "Das Endjahr muss unbegrenzt oder größer als beziehungsweise gleich dem Startjahr sein.",
+    "invalid_timeline_bounds": "Das Endjahr muss unbegrenzt oder mindestens so groß wie das Startjahr sein.",
     "patch_verification_title": "TF3-Patch-Prüfung",
-    "patch_verification_safety": "Der Manager stellt niemals ein altes Backup über aktualisierte TF3-Dateien wieder her. Installiere den 1850-Patch erneut, um die aktuelle Version zu validieren.",
-    "patch_installed": "1850-Patch installiert. Aktiviere TF3 Early Start Compatibility manuell für das Spiel oder Preset."
+    "patch_verification_safety": "Der Manager stellt niemals ein altes Backup über aktualisierte TF3-Dateien wieder her. Verwende „Early Start Patch installieren“, um die aktuelle Version erneut zu prüfen.",
+    "patch_installed": "Early Start Patch installiert. Aktiviere TF3 Early Start Compatibility manuell für das Spiel oder Preset."
   },
   "scan": {
     "preparing": "Inhaltsscan wird vorbereitet...",
@@ -217,7 +218,7 @@
     "copy_resource_id": "Ressourcen-ID kopieren"
   },
   "guide": {
-    "html": "<b>1. Patch installieren</b><br>Installiert den 1850-Startjahr-Patch und aktualisiert TF3 Early Start Compatibility.<br><br><b>2. Spiel starten</b><br>Startet Transport Fever 3.<br><br><b>3. Compatibility Mod aktivieren</b><br>Aktiviere <b>TF3 Early Start Compatibility</b> für jedes Spiel oder Preset, das Early Start verwendet.<br><br><b>Reale Daten, wann immer möglich</b><br>Jeder Mod-Autor kann reale historische Verfügbarkeitsjahre verwenden. Bereits für Era A konfigurierte Fahrzeuge bleiben unverändert und sind in einem 1850-Spiel automatisch verfügbar. Nutze den <b>erweiterten Modus</b>, wenn einzelne Fahrzeuge, Konstruktionen oder Mods angepasst werden müssen."
+    "html": "<b>1. Patch installieren</b><br>Installiert den Early Start Patch (Startjahr ab 1800, Standardauswahl 1850) und aktualisiert TF3 Early Start Compatibility.<br><br><b>2. Spiel starten</b><br>Startet Transport Fever 3.<br><br><b>3. Kompatibilitäts-Mod aktivieren</b><br>Aktiviere TF3 Early Start Compatibility für jedes Spiel oder Preset mit Early Start.<br><br><b>Historische Verfügbarkeitsjahre</b><br>Originale historische Jahresangaben bleiben erhalten. Verwende den erweiterten Modus, um einzelne Fahrzeuge, Gebäude oder Mods gezielt anzupassen."
   },
   "cache": {
     "status": "Scan-Cache: {archives} ZIPs / {resources} Ressourcen / {scan_kb} KB\nThumbnail-Cache: {thumbnails} Dateien / {thumb_mb} MB"
