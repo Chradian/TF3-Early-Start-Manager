@@ -1,11 +1,5 @@
 # Changelog / Änderungsprotokoll
 
-All notable changes to TF3 Early Start Manager are documented here. Only public releases are listed; intermediate test builds such as 1.1.0 are omitted.
-
-Alle wesentlichen Änderungen am TF3 Early Start Manager werden hier dokumentiert. Aufgeführt sind nur öffentliche Releases; Zwischenversionen wie 1.1.0 werden ausgelassen.
-
----
-
 ## English
 
 ### [1.1.1] - Early Start 1800, compatibility and stability
