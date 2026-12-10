@@ -1,27 +1,30 @@
 # Python
 __pycache__/
 *.py[cod]
-
-# Virtual environments
 .venv/
 venv/
 
-# PyInstaller
+# Build output
 build/
 dist/
+_release/
 
-# TF3 Early Start Manager runtime data
+# Runtime data
 cache/
 logs/
 generated_compatibility_mod/
 
-# Local IDE
-.vscode/
-.idea/
+# Debug and diagnostics
+_bugs/
+tf3_patch_diagnosis.json
+*.log
 
-# Windows
-Thumbs.db
-Desktop.ini
+# Local files
+*.update_backup
+*.update_staging
+*.earlystart_backup
 
-# macOS
+# OS / IDE
 .DS_Store
+Thumbs.db
+.vscode/
