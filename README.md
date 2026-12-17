@@ -1,4 +1,4 @@
-# TF3 Early Start Manager
+# TF3 Early Start Manager - ! not compatible with latest build: new version is in development !
 
 **Start Transport Fever 3 in 1800 and manage Early Start compatibility without manually editing game files.**
 
