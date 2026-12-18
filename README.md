@@ -1,176 +1,655 @@
-# TF3 Early Start Manager - ! not compatible with latest build: new version is in development !
+# TF3 Early Start Manager
 
 **Start Transport Fever 3 in 1800 and manage Early Start compatibility without manually editing game files.**
 
-TF3 Early Start Manager is a community-made Windows tool for players who want to explore the early railway era. It manages the new-game start-year patch, generates a separate Compatibility Mod, scans game resources and provides backup and recovery safeguards.
+TF3 Early Start Manager is a portable Windows application for starting Transport Fever 3 earlier than its standard starting period.
 
-**Current public release:** v1.1.1  
-**Validated TF3 build:** 40444 (Steam)  
-**Platform:** Windows 10/11 x64  
-**License:** GNU GPL v3.0
+It manages the required game-resource patch, generates a separate Early Start Compatibility Mod, and provides resource inspection and diagnostics.
 
-[English](#english) | [Deutsch](#deutsch) | [Changelog](CHANGELOG.md) | [Releases](https://github.com/Chradian/TF3-Early-Start-Manager/releases) | [Issues](https://github.com/Chradian/TF3-Early-Start-Manager/issues)
+Changes to game resources are guarded by verification, backup, and restore mechanisms.
+
+- **Current version:** 1.1.2
+- **Target game build:** Transport Fever 3 Build 40464
+- **Platform:** Windows 10/11 x64
+- **Tested with:** Transport Fever 3 on Steam
+- **License:** GNU GPL v3.0
+- **Next development target:** v1.1.3, Map Editor calendar support before 1900
+
+[English](#english) | [Deutsch](#deutsch)
 
 ---
 
 # English
 
-## Features
+## Features in v1.1.2
 
-- **Start a new Transport Fever 3 game in 1800**, instead of the original starting period.
-- **Easy Mode** for straightforward patch installation, status checks and launching the game.
-- **Advanced Mode** with resource scanning, a Resource Browser and detailed diagnostics.
-- Automatic detection of TF3 installations, with additional store support available for community testing.
-- Guarded start-year GUI patch with backups, verification, recovery and restore functionality.
-- Automatic generation and installation of the **Early Start Compatibility Mod**.
-- Early-era availability adjustments for selected vehicles, depots, stations, warehouses, railway crossings and other infrastructure.
-- In-game compatibility notifications for mismatched or unverified TF3 builds.
-- Native in-game Compatibility Mod details, cover image and German/English description.
-- Multilingual manager interface, logging and persistent resource cache.
-- Portable Windows release, with no separate Python installation required.
+### Early Start from 1800
 
-## Download and installation
+- Extend new-game start-year selection down to **1800**.
+- Automatic Transport Fever 3 installation detection.
+- Game build detection and verification via `SDL2.dll`.
+- Support for Transport Fever 3 Build 40464.
+- Safe Early Start GUI patch with backup and restore.
+- Automatic Early Start Compatibility Mod generation and updates.
+- Compatibility diagnostics and patch-state verification.
 
-1. Open the [Releases page](https://github.com/Chradian/TF3-Early-Start-Manager/releases) and download the **v1.1.1 Windows x64 ZIP**.
-2. Extract the **entire** ZIP into a folder of your choice. Do not launch the EXE from inside the archive.
-3. Keep `TF3 Early Start Manager.exe` and its `_internal` folder together.
-4. Start the manager and select or confirm your TF3 installation.
-5. Scan game content if requested, then install the Early Start patch and generate/install the Compatibility Mod.
-6. Make sure the generated Compatibility Mod is enabled for the intended game or save.
-7. Start TF3 normally or through the manager and select **1800** when creating a new game.
+### Compatibility with TF3 Build 40464
 
-The manager stores writable runtime data such as caches and logs beside the application. The Windows release is portable and does not require a separate Python or PySide6 installation.
+Version 1.1.2 includes compatibility updates for the revised game resources introduced with Build 40464.
 
-## What the manager changes
+**Historical vehicles**
+- Early Era A vehicle availability.
+- Historical vehicle introduction dates.
+- Compatibility overrides for early transportation.
 
-The solution consists of **two separate components**:
+**Stations and infrastructure**
+- Early railway stations.
+- Era A infrastructure.
+- Railway depots.
+- Level crossings.
+- Bus depots available from 1800.
+- Tram depots available from 1800.
 
-1. **Start-year patch:** Adjusts TF3's new-game year selection. The manager maintains backup, patch-state and restore safeguards.
-2. **Compatibility Mod:** Adjusts the availability of required early-era resources at runtime. It is generated for the selected installation and must be enabled in-game.
+**Harbors**
+- Small harbors available from 1800.
+- Large harbors available from 1800.
+- Seven harbor extension modules adjusted through `loadModule`.
 
-Installing only the Compatibility Mod does **not** add 1800 to the new-game menu. Conversely, installing only the start-year patch does not guarantee that all early-era resources are available.
+**Warehouses**
+- Warehouses available from 1800.
+- Five warehouse extension modules adjusted through `loadModule`.
+- Prevention of duplicate warehouse extension resources.
 
-### After a TF3 update
+These changes are based on the v1.1.2 source and the project's reported in-game tests.
 
-TF3 updates can replace or change files used by Early Start. **Open the manager, check the patch and build status, and regenerate/reinstall the Compatibility Mod as appropriate.** Keep backups of important savegames. Do not force a patch onto an unknown or unverified game installation.
+Not every feature, game distribution, or combination of mods has been independently validated.
 
-**Build compatibility:** v1.1.1 is validated against **TF3 build 40444**. A detected build is not automatically a supported build. Other or preview builds are not declared compatible simply because the manager can identify them. The generated mod includes an in-game warning for a build mismatch or an unverified build state. This warning is not a guarantee that every unsupported build can start successfully.
+### Resource Browser
 
-## Compatibility and community testing
+Advanced Mode includes a Resource Browser for inspecting discovered Transport Fever 3 content.
 
-| Environment | Status |
-| --- | --- |
-| Windows 10/11 x64 | Supported platform |
-| Steam, TF3 build 40444 | Validated baseline |
-| Epic Games Store | Community testing welcome |
-| GOG | Community testing welcome |
-| Other TF3 builds, including previews | Not validated; review after official updates |
-| Linux / macOS | No packaged release |
+Supported content sources:
 
-Please report reproducible problems in [GitHub Issues](https://github.com/Chradian/TF3-Early-Start-Manager/issues). Include the manager version, TF3 build, storefront, steps to reproduce, expected versus actual result, and relevant log excerpts. **Remove personal paths and other sensitive information** before sharing logs.
+- Transport Fever 3 Vanilla resources
+- Mod.io mods
+- Locally installed mods
 
-## Resource Browser and modes
+Features include:
 
-**Easy Mode** focuses on installation status, patching, Compatibility Mod setup and launching TF3. **Advanced Mode** provides scanning and inspection of vanilla resources, Mod.io content and locally installed mods, plus detailed diagnostics and timeline controls. The normal Early Start workflow does not require manual editing of resource files.
+- Resource classification and filtering.
+- Resource previews.
+- Historical availability information.
+- Timeline overrides.
+- Persistent scan cache.
+- Compatibility diagnostics.
 
-## A note to modders
+### Easy Mode and Advanced Mode
 
-The project aims to encourage historically plausible content for the early railway era. Where possible, use real introduction and retirement years instead of moving early vehicles to 1900 just to fit the default game timeline. Suitable locomotives, coaches, horse-drawn transport, depots, stations and infrastructure can enrich gameplay before 1900. Vehicle properties should reflect the historical prototype where practical.
+**Easy Mode**
 
-## Building from source
+Designed for normal Early Start use:
 
-The repository contains Python source code, language resources, assets, a PyInstaller spec and `build_release.ps1` for Windows release packaging. Install the dependencies listed in `requirements.txt` and `requirements-build.txt` in a suitable Python environment. Use the PowerShell build script for the packaged Windows version. The script checks that the application icon and Mod Browser cover are included.
+- TF3 installation status.
+- Game build verification.
+- Early Start patch status.
+- Compatibility Mod status.
+- Compatibility warnings.
+- Game launching.
 
-Run available automated regression tests from the project root with:
+**Advanced Mode**
+
+Provides additional functionality:
+
+- Resource Browser.
+- Detailed resource inspection.
+- Availability adjustments.
+- Compatibility management.
+- Diagnostic tools.
+
+### Additional Features
+
+- Portable Windows application.
+- Multi-language user interface.
+- English language fallback.
+- Integrated logging.
+- Persistent resource cache.
+- Backup and recovery mechanisms.
+- Compatibility Mod installation with guarded replacement and rollback.
+
+---
+
+## Download
+
+Download the latest packaged Windows version from the repository's Releases section:
+
+[GitHub Releases](https://github.com/Chradian/TF3-Early-Start-Manager/releases)
+
+### Installation
+
+1. Download the **v1.1.2 Windows ZIP** when available in Releases.
+2. Extract the complete ZIP archive to a folder of your choice.
+3. Start the TF3 Early Start Manager executable.
+4. Let the manager detect your Transport Fever 3 installation.
+5. Check the detected game build and compatibility status.
+6. Install the Early Start patch and generate or update the Compatibility Mod as needed.
+7. Start Transport Fever 3 through the manager or your game platform.
+
+**Important:** Do not run the executable directly from inside the ZIP archive.
+
+Keep the executable together with its `_internal` directory.
+
+The packaged Windows version does not require a separate Python installation.
+
+---
+
+## What the Manager Changes
+
+TF3 Early Start Manager modifies selected game GUI resources to enable earlier starting dates.
+
+It also generates a separate Early Start Compatibility Mod containing availability overrides for historical vehicles and infrastructure.
+
+The manager is designed to keep these modifications manageable and reversible.
+
+### Safety Mechanisms
+
+- Verification of original game resources.
+- Game build verification.
+- Backup before modifying game resources.
+- Patch-state validation.
+- Restoration of original game resources.
+- Compatibility Mod installation with backup and rollback.
+- Detection of game updates that may invalidate existing patches.
+
+The manager does **not** modify `tf3.exe`.
+
+### Important
+
+A Transport Fever 3 update may replace or modify resources used by the Early Start patch.
+
+After a game update:
+
+1. Open TF3 Early Start Manager.
+2. Check the reported game build.
+3. Verify the Early Start patch status.
+4. Update the Compatibility Mod if required.
+
+Keeping independent backups of important savegames is strongly recommended.
+
+---
+
+## Compatibility
+
+### Documented Reference Configuration
+
+| Platform / Store | Status |
+|---|---|
+| Windows 10/11 x64 | Supported |
+| Steam | Tested |
+| Transport Fever 3 Build 40464 | v1.1.2 reference build |
+| New-game Early Start 1800 | Tested |
+| Portable Windows application | Supported |
+
+### Additional Testing Wanted
+
+| Platform / Store | Status |
+|---|---|
+| Epic Games Store | Testing wanted |
+| GOG | Testing wanted |
+| Linux | No packaged release |
+| macOS | No packaged release |
+
+Installation detection for additional storefronts is implemented, but v1.1.2 has primarily been validated with the Steam version.
+
+---
+
+## Known Limitation: Map Editor Calendar
+
+**Starting a new game in 1800 and setting the Map Editor calendar to 1800 are separate features.**
+
+Version 1.1.2 includes experimental work related to the Map Editor calendar.
+
+The graphical year selector can be extended below 1900.
+
+However, the game engine does not reliably apply years before 1900 through the current date-command path.
+
+Therefore, **Map Editor calendar support before 1900 is not a completed feature in v1.1.2.**
+
+### Planned for v1.1.3
+
+The next development version will investigate the complete date-setting process:
+
+- `CalendarEditorDateControl`
+- `CalendarEditor`
+- `engine_react_util.useStepState()`
+- `api.type.Date.new()`
+- `api.cmd.makeGameSetDateCmd()`
+
+The objective is to enable the Map Editor to set the actual game calendar to 1800 or other supported years before 1900.
+
+Development will focus on a narrowly scoped fix while preserving existing v1.1.2 functionality.
+
+Direct modification of the game executable or savegames is not planned.
+
+---
+
+## Build from Source
+
+### Requirements
+
+- Windows
+- Python 3.11+ recommended
+- PySide6
+- Transport Fever 3
+
+Install dependencies:
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m pip install -r requirements.txt
 ```
 
-Automated checks complement, but do not replace, real Windows and TF3 in-game testing.
+Start the application:
 
-## Release history
+```powershell
+python .\main.py
+```
 
-See [CHANGELOG.md](CHANGELOG.md) for the changes in **v1.1.1** and the original **v1.0.0** release. Intermediate development/test builds are not listed as public releases.
+### Windows Packaging
+
+The project includes:
+
+- `requirements-build.txt`
+- `build_release.ps1`
+- `TF3 Early Start Manager.spec`
+
+The application uses PyInstaller for portable Windows builds.
+
+In a packaged build, writable runtime data is stored beside the executable:
+
+- `cache`
+- `logs`
+- `generated_compatibility_mod`
+
+Bundled read-only resources are loaded from the packaged resource directory.
+
+---
+
+## A Note to Modders
+
+TF3 Early Start Manager is intended to encourage historically accurate content for the early railway era.
+
+Modders are encouraged to use real introduction and retirement years, including dates before 1900.
+
+Moving historical vehicles to 1900 simply to fit the default game timeline should not be necessary when appropriate Early Start compatibility is available.
+
+New content and ports of suitable Transport Fever and Transport Fever 2 mods are welcome, including:
+
+- Early locomotives.
+- Historical passenger coaches.
+- Horse-drawn vehicles.
+- Early railway stations.
+- Depots and infrastructure.
+- Historical transport buildings.
+
+Where practical, vehicle specifications should reflect the real-world prototype.
+
+This includes:
+
+- Availability dates.
+- Power.
+- Weight.
+- Tractive effort.
+- Maximum speed.
+
+The goal is to make the railway era before 1900 a richer part of Transport Fever 3.
+
+---
+
+## Reporting Issues
+
+Please create a GitHub Issue and include:
+
+- TF3 Early Start Manager version.
+- Transport Fever 3 build number.
+- Store or platform.
+- Windows version.
+- Expected behavior.
+- Actual behavior.
+- Steps to reproduce the issue.
+- Relevant diagnostic log excerpts.
+
+Remove personal information and sensitive local paths from logs before uploading them.
+
+[Report an Issue](https://github.com/Chradian/TF3-Early-Start-Manager/issues)
 
 ---
 
 # Deutsch
 
-## Funktionen
+## TF3 Early Start Manager
 
-- **Neue Spiele in Transport Fever 3 bereits 1800 starten**, statt erst im regulären Startzeitraum.
-- **Easy Mode** für Patch-Installation, Statusprüfung und Spielstart.
-- **Advanced Mode** mit Ressourcen-Scan, Resource Browser und detaillierter Diagnose.
-- Automatische Erkennung von TF3-Installationen; weitere Stores können von der Community getestet werden.
-- Abgesicherter Startjahr-Patch mit Backup, Verifizierung, Recovery und Wiederherstellung.
-- Automatische Erstellung und Installation des **Early Start Compatibility Mods**.
-- Frühere Verfügbarkeit ausgewählter Fahrzeuge, Depots, Stationen, Lagerhäuser, Bahnübergänge und weiterer Infrastruktur.
-- Ingame-Benachrichtigungen bei abweichenden oder nicht verifizierten TF3-Builds.
-- Native Mod-Detailansicht mit Cover und deutsch-englischer Beschreibung.
-- Mehrsprachige Oberfläche, Logging und persistenter Ressourcen-Cache.
-- Portable Windows-Version ohne separate Python-Installation.
+**Transport Fever 3 bereits im Jahr 1800 starten und historische Fahrzeuge sowie Infrastruktur automatisch verfügbar machen.**
+
+TF3 Early Start Manager ist eine portable Windows-Anwendung, mit der Transport Fever 3 deutlich früher als im regulären Startzeitraum begonnen werden kann.
+
+Der Manager übernimmt die notwendigen Anpassungen an den Spielressourcen und erstellt einen separaten Early Start Compatibility Mod.
+
+Zusätzlich bietet er einen Ressourcenbrowser, Diagnosefunktionen sowie Backup- und Wiederherstellungsmechanismen.
+
+### Aktuelle Version
+
+- **Version:** 1.1.2
+- **Unterstützter Referenz-Build:** Transport Fever 3 Build 40464
+- **Plattform:** Windows 10/11 x64
+- **Getestet mit:** Steam-Version von Transport Fever 3
+- **Lizenz:** GNU GPL v3.0
+- **Nächstes Entwicklungsziel:** v1.1.3, Karteneditor ab 1800
+
+---
+
+## Funktionen in v1.1.2
+
+### Spielstart ab 1800
+
+- Erweiterung der Startjahrauswahl für neue Spiele bis **1800**.
+- Automatische Erkennung der Transport-Fever-3-Installation.
+- Build-Erkennung und Verifizierung über `SDL2.dll`.
+- Unterstützung für Transport Fever 3 Build 40464.
+- Abgesicherter GUI-Patch mit Backup und Wiederherstellung.
+- Automatische Erstellung und Aktualisierung des Early Start Compatibility Mods.
+- Diagnosefunktionen und Überprüfung des Patch-Zustands.
+
+### Kompatibilität mit TF3 Build 40464
+
+Version 1.1.2 berücksichtigt die geänderten Spielressourcen aus Build 40464.
+
+**Historische Fahrzeuge**
+- Frühere Verfügbarkeit von Era-A-Fahrzeugen.
+- Historische Einführungsjahre.
+- Kompatibilitätsanpassungen für frühe Transportmittel.
+
+**Bahnhöfe und Infrastruktur**
+- Frühe Bahnhöfe.
+- Era-A-Infrastruktur.
+- Eisenbahndepots.
+- Bahnübergänge.
+- Busdepots ab 1800.
+- Tramdepots ab 1800.
+
+**Häfen**
+- Kleine Häfen ab 1800.
+- Große Häfen ab 1800.
+- Sieben über `loadModule` angepasste Hafen-Erweiterungsmodule.
+
+**Warehouses**
+- Warehouses ab 1800.
+- Fünf über `loadModule` angepasste Erweiterungsmodule.
+- Vermeidung doppelter Warehouse-Erweiterungsressourcen.
+
+Die Angaben beruhen auf dem v1.1.2-Quellstand und den dokumentierten Ingame-Tests.
+
+Nicht jede Funktion, Vertriebsplattform oder Mod-Kombination wurde unabhängig getestet.
+
+---
+
+## Ressourcenbrowser
+
+Im Advanced Mode steht ein Ressourcenbrowser zur Verfügung.
+
+Unterstützte Quellen:
+
+- Vanilla-Ressourcen von Transport Fever 3.
+- Mod.io-Mods.
+- Lokal installierte Mods.
+
+Funktionen:
+
+- Ressourcenklassifizierung.
+- Filtermöglichkeiten.
+- Vorschaubilder.
+- Historische Verfügbarkeitszeiträume.
+- Timeline-Overrides.
+- Persistenter Scan-Cache.
+- Kompatibilitätsdiagnose.
+
+---
+
+## Easy Mode und Advanced Mode
+
+### Easy Mode
+
+Für die reguläre Nutzung:
+
+- Status der TF3-Installation.
+- Überprüfung des Spiel-Builds.
+- Status des Early-Start-Patches.
+- Status des Compatibility Mods.
+- Kompatibilitätswarnungen.
+- Spielstart.
+
+### Advanced Mode
+
+Für erweiterte Funktionen:
+
+- Ressourcenbrowser.
+- Detaillierte Ressourcenanalyse.
+- Anpassung von Verfügbarkeitszeiträumen.
+- Kompatibilitätsverwaltung.
+- Diagnosewerkzeuge.
+
+---
 
 ## Download und Installation
 
-1. Auf der [Releases-Seite](https://github.com/Chradian/TF3-Early-Start-Manager/releases) das **Windows-x64-ZIP für v1.1.1** herunterladen.
-2. Das ZIP **vollständig** in einen beliebigen Ordner entpacken. Die EXE nicht direkt aus dem Archiv starten.
-3. `TF3 Early Start Manager.exe` und den Ordner `_internal` zusammenlassen.
-4. Den Manager starten und die TF3-Installation bestätigen oder auswählen.
-5. Falls erforderlich, die Spielinhalte scannen. Danach den Early-Start-Patch und den Compatibility Mod installieren bzw. generieren.
-6. Sicherstellen, dass der generierte Compatibility Mod für das gewünschte Spiel bzw. den Spielstand aktiviert ist.
-7. TF3 normal oder über den Manager starten und bei einem neuen Spiel **1800** auswählen.
+Die aktuelle Windows-Version kann über die GitHub-Releases heruntergeladen werden:
 
-Der Manager legt beschreibbare Laufzeitdaten wie Cache und Logs neben der Anwendung ab. Die portable Windows-Version benötigt keine separate Installation von Python oder PySide6.
+[GitHub Releases](https://github.com/Chradian/TF3-Early-Start-Manager/releases)
 
-## Was der Manager verändert
+### Installation
 
-Die Lösung besteht aus **zwei getrennten Komponenten**:
+1. Das **Windows-ZIP für v1.1.2** herunterladen, sobald es unter Releases verfügbar ist.
+2. Das ZIP vollständig in einen Ordner entpacken.
+3. Die TF3 Early Start Manager EXE starten.
+4. Die TF3-Installation automatisch erkennen lassen.
+5. Den erkannten Build und Kompatibilitätsstatus prüfen.
+6. Den Early-Start-Patch installieren und bei Bedarf den Compatibility Mod erstellen oder aktualisieren.
+7. Transport Fever 3 über den Manager oder die Spieleplattform starten.
 
-1. **Startjahr-Patch:** Passt die Jahresauswahl beim Erstellen neuer Spiele an. Der Manager sichert den Zustand und bietet Backup- und Wiederherstellungsfunktionen.
-2. **Compatibility Mod:** Passt die Verfügbarkeit notwendiger Ressourcen für die frühe Epoche zur Laufzeit an. Er wird für die ausgewählte Installation generiert und muss im Spiel aktiviert sein.
+**Wichtig:** Die Anwendung nicht direkt aus dem ZIP-Archiv starten.
 
-Der Compatibility Mod allein fügt **1800 nicht zur Startjahrauswahl** hinzu. Umgekehrt garantiert der Startjahr-Patch allein nicht die Verfügbarkeit aller frühen Ressourcen.
+Die EXE und der Ordner `_internal` müssen zusammenbleiben.
 
-### Nach einem TF3-Update
+Für die fertige Windows-Version ist keine separate Python-Installation erforderlich.
 
-Updates können Dateien verändern oder ersetzen, die der Early Start Manager verwendet. **Deshalb den Manager öffnen, Patch- und Build-Status prüfen und den Compatibility Mod bei Bedarf neu generieren/installieren.** Wichtige Spielstände sollten zusätzlich gesichert werden. Unbekannte oder nicht verifizierte Installationen dürfen nicht durch erzwungenes Patchen überschrieben werden.
+---
 
-**Build-Kompatibilität:** v1.1.1 ist gegen **TF3-Build 40444** verifiziert. Ein erkannter Build ist nicht automatisch ein unterstützter Build. Andere oder Preview-Builds gelten nicht allein deshalb als kompatibel, weil sie erkannt werden. Der generierte Mod kann bei Build-Abweichungen oder fehlender Verifizierung eine Ingame-Warnung anzeigen. Diese Warnung garantiert nicht, dass jeder nicht unterstützte Build erfolgreich startet.
+## Sicherheit und Wiederherstellung
 
-## Kompatibilität und Community-Tests
+Der Manager verändert ausgewählte GUI-Ressourcen des Spiels und erstellt einen separaten Compatibility Mod.
 
-| Umgebung | Status |
-| --- | --- |
-| Windows 10/11 x64 | Unterstützte Plattform |
-| Steam, TF3-Build 40444 | Verifizierte Basis |
-| Epic Games Store | Community-Tests erwünscht |
-| GOG | Community-Tests erwünscht |
-| Andere TF3-Builds, einschließlich Previews | Nicht verifiziert; Prüfung nach offiziellen Updates |
-| Linux / macOS | Kein fertiges Release-Paket |
+Die Änderungen werden durch verschiedene Sicherheitsmechanismen abgesichert.
 
-Reproduzierbare Fehler bitte über [GitHub Issues](https://github.com/Chradian/TF3-Early-Start-Manager/issues) melden. Hilfreich sind Manager-Version, TF3-Build, Store, Schritte zur Reproduktion, erwartetes und tatsächliches Verhalten sowie relevante Logauszüge. **Persönliche Pfade und sensible Informationen vor dem Teilen entfernen.**
+### Sicherheitsfunktionen
 
-## Resource Browser und Modi
+- Überprüfung der Originalressourcen.
+- Build-Verifizierung.
+- Backup vor Änderungen.
+- Validierung des Patch-Zustands.
+- Wiederherstellung der Originalressourcen.
+- Abgesicherte Compatibility-Mod-Installation.
+- Rollback bei Installationsfehlern.
+- Erkennung relevanter Änderungen nach Spielupdates.
 
-Der **Easy Mode** konzentriert sich auf Installationsstatus, Patchen, Compatibility Mod und Spielstart. Der **Advanced Mode** bietet Scans und Einsicht in Vanilla-Ressourcen, Mod.io-Inhalte und lokale Mods sowie detaillierte Diagnosen und Zeitleisten-Anpassungen. Für den normalen Early-Start-Betrieb ist keine manuelle Bearbeitung von Ressourcendateien nötig.
+Die Datei `tf3.exe` wird nicht verändert.
+
+### Wichtig bei TF3-Updates
+
+Ein Update von Transport Fever 3 kann bereits gepatchte Ressourcen ersetzen oder verändern.
+
+Nach einem Spielupdate:
+
+1. TF3 Early Start Manager öffnen.
+2. Den erkannten Spiel-Build prüfen.
+3. Den Early-Start-Patch überprüfen.
+4. Bei Bedarf den Compatibility Mod aktualisieren.
+
+Wichtige Spielstände sollten zusätzlich unabhängig gesichert werden.
+
+---
+
+## Kompatibilität
+
+### Dokumentierter Referenzstand
+
+| Plattform / Store | Status |
+|---|---|
+| Windows 10/11 x64 | Unterstützt |
+| Steam | Getestet |
+| Transport Fever 3 Build 40464 | Referenz-Build für v1.1.2 |
+| Neues Spiel ab 1800 | Getestet |
+| Portable Windows-Anwendung | Unterstützt |
+
+### Weitere Tests erwünscht
+
+| Plattform / Store | Status |
+|---|---|
+| Epic Games Store | Tests erwünscht |
+| GOG | Tests erwünscht |
+| Linux | Keine fertige Version |
+| macOS | Keine fertige Version |
+
+Die Installationserkennung für weitere Vertriebsplattformen ist implementiert.
+
+Die bisherigen Tests für v1.1.2 konzentrieren sich auf die Steam-Version.
+
+---
+
+## Bekannte Einschränkung: Karteneditor
+
+**Ein neues Spiel im Jahr 1800 zu starten ist nicht dasselbe wie das Kalenderjahr im Karteneditor auf 1800 zu setzen.**
+
+Version 1.1.2 enthält experimentelle Entwicklungen für den Karteneditor.
+
+Die grafische Jahresauswahl kann auf Jahre vor 1900 erweitert werden.
+
+Allerdings übernimmt die Spiel-Engine diese Jahreswerte über den bisherigen Datums-Command nicht zuverlässig.
+
+Deshalb ist **die Kalenderfunktion des Karteneditors für Jahre vor 1900 in v1.1.2 noch nicht fertiggestellt.**
+
+### Geplant für v1.1.3
+
+In der nächsten Entwicklungsversion soll der vollständige Ablauf der Datumsänderung untersucht werden:
+
+- `CalendarEditorDateControl`
+- `CalendarEditor`
+- `engine_react_util.useStepState()`
+- `api.type.Date.new()`
+- `api.cmd.makeGameSetDateCmd()`
+
+Ziel ist es, im Karteneditor das tatsächliche Kalenderjahr auf 1800 oder andere unterstützte Jahre vor 1900 setzen zu können.
+
+Dabei sollen alle funktionierenden Features aus v1.1.2 erhalten bleiben.
+
+Direkte Änderungen an der Spiel-EXE oder Manipulationen von Spielständen sind nicht vorgesehen.
+
+---
+
+## Aus dem Quellcode starten
+
+### Voraussetzungen
+
+- Windows
+- Python 3.11+ empfohlen
+- PySide6
+- Transport Fever 3
+
+Abhängigkeiten installieren:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Anwendung starten:
+
+```powershell
+python .\main.py
+```
+
+### Windows-Build
+
+Das Projekt enthält:
+
+- `requirements-build.txt`
+- `build_release.ps1`
+- `TF3 Early Start Manager.spec`
+
+Für die portable Windows-Version wird PyInstaller verwendet.
+
+Beschreibbare Laufzeitdaten werden neben der EXE gespeichert:
+
+- `cache`
+- `logs`
+- `generated_compatibility_mod`
+
+Mitgelieferte schreibgeschützte Ressourcen werden aus dem Anwendungspaket geladen.
+
+---
 
 ## Hinweis für Modder
 
-Das Projekt soll historisch plausiblen Content für die frühe Eisenbahnepoche fördern. Nach Möglichkeit sollten echte Einführungs- und Ausmusterungsjahre verwendet werden, statt Fahrzeuge nur wegen des Standardzeitraums pauschal auf 1900 zu verschieben. Passende Lokomotiven, Wagen, Pferdefuhrwerke, Depots, Stationen und Infrastruktur bereichern die Zeit vor 1900. Technische Fahrzeugdaten sollten sich, soweit praktikabel, am historischen Vorbild orientieren.
+TF3 Early Start Manager soll die Entwicklung historisch korrekter Inhalte für die frühe Eisenbahnepoche unterstützen.
 
-## Aus dem Sourcecode bauen
+Modder werden ermutigt, reale Einführungs- und Ausmusterungsjahre zu verwenden, auch wenn diese deutlich vor 1900 liegen.
 
-Das Repository enthält Python-Quellcode, Sprachdateien, Assets, eine PyInstaller-Spec und `build_release.ps1` für Windows-Release-Builds. Die Abhängigkeiten stehen in `requirements.txt` und `requirements-build.txt`. Für das fertige Windows-Paket dient das PowerShell-Build-Skript. Es prüft unter anderem, ob das Anwendungsicon und das Mod-Browser-Cover eingebunden sind.
+Historische Fahrzeuge sollten nicht künstlich auf 1900 verschoben werden müssen, nur um in die reguläre TF3-Zeitleiste zu passen.
 
-Vorhandene Regressionstests können im Projektverzeichnis so gestartet werden:
+Besonders willkommen sind:
 
-```powershell
-python -m unittest discover -s tests -v
-```
+- Frühe Dampflokomotiven.
+- Historische Personenwagen.
+- Pferdegezogene Fahrzeuge.
+- Frühe Bahnhöfe.
+- Historische Depots.
+- Infrastruktur aus der frühen Eisenbahnepoche.
 
-Automatisierte Tests ergänzen die tatsächlichen Windows- und TF3-Ingame-Tests, ersetzen sie aber nicht.
+Soweit möglich, sollten auch technische Fahrzeugdaten dem historischen Vorbild entsprechen.
 
-## Versionshistorie
+Dazu gehören:
 
-Die Änderungen von **v1.1.1** und der ursprünglichen **v1.0.0** stehen in der [CHANGELOG.md](CHANGELOG.md). Zwischenstände aus der Entwicklung werden nicht als öffentliche Releases aufgeführt.
+- Verfügbarkeitsjahre.
+- Leistung.
+- Gewicht.
+- Zugkraft.
+- Höchstgeschwindigkeit.
+
+Das Ziel ist eine vielfältigere und historisch glaubwürdigere Eisenbahnepoche vor 1900 in Transport Fever 3.
+
+---
+
+## Fehler melden
+
+Fehler und Kompatibilitätsprobleme können über GitHub Issues gemeldet werden.
+
+Bitte folgende Informationen angeben:
+
+- Version des TF3 Early Start Managers.
+- Transport-Fever-3-Build.
+- Store beziehungsweise Plattform.
+- Windows-Version.
+- Erwartetes Verhalten.
+- Tatsächliches Verhalten.
+- Schritte zur Reproduktion.
+- Relevante Log-Auszüge.
+
+Persönliche Informationen und sensible lokale Pfade sollten vor dem Hochladen entfernt werden.
+
+[Fehler auf GitHub melden](https://github.com/Chradian/TF3-Early-Start-Manager/issues)
+
+---
+
+## License / Lizenz
+
+This project is licensed under the GNU General Public License v3.0.
+
+Dieses Projekt steht unter der GNU General Public License v3.0.
+
+TF3 Early Start Manager is an independent community project and is not affiliated with the developers or publishers of Transport Fever 3.
