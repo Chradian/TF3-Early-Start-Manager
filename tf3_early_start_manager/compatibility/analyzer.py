@@ -13,9 +13,9 @@ EARLY_START_REQUIRED_VEHICLE_IDS = {'::/vehicle/truck/horse_cart_small/horse_car
 EARLY_START_CONSTRUCTION_PRESET = {
     "::/depots/rail/rail_depot.con.lua": 1800,
     "::/depots/rail/rail_maint_station.con.lua": 1800,
-    "::/depots/road/road_depot/road_depot.con.lua": 1800,
+    "::/depots/road/road_depot_era_a/road_depot.con.lua": 1800,
     "::/depots/road/road_maint_station.con.lua": 1800,
-    "::/depots/road/tram_depot/tram_depot.con.lua": 1800,
+    "::/depots/road/tram_depot_era_a/tram_depot.con.lua": 1800,
     "::/depots/water/water_depot.con.lua": 1800,
     "::/depots/water/water_maint_station.con.lua": 1800,
     "::/stations/rail/modular_station/modular_station.con.lua": 1800,

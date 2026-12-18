@@ -18,7 +18,7 @@ from tf3_early_start_manager.models import Resource
 LOGGER = logging.getLogger("tf3_early_start_manager")
 LOGGER = logging.getLogger("tf3_early_start_manager")
 TARGET_YEAR = 1800
-SUPPORTED_TF3_BUILDS = frozenset({"40444"})  # Explicitly validated stable TF3 release(s).
+SUPPORTED_TF3_BUILDS = frozenset({"40444", "40464"})  # Explicitly validated stable TF3 release(s).
 COMPATIBILITY_MOD_ID = "tf3_early_start_compatibility"
 WAREHOUSE_ERA_A_OVERRIDES = {
     "warehouse_era_a_bulk.metacon.tl": "BULK",
@@ -138,9 +138,9 @@ class CompatibilityGenerator:
                 "-- makeTemplate() uses paths relative to the loading resource. This file\n"
                 "-- lives in the compatibility mod, so point them back to vanilla.\n"
                 'template.createTemplateScript.fileName = "warehouse.script@createTemplateFn"\n'
-                f'template.createTemplateScript.params.initialModule = "::/warehouses/wh_{lower}.module"\n'
-                f'template.description.icon = "::/warehouses/icons/wh_{lower}.tga"\n'
-                f'template.description.previewIcon = "::/warehouses/icons/wh_{lower}_preview.tga"\n'
+                f'template.createTemplateScript.params.initialModule = "::/warehouses/wh_era_a_{lower}.module"\n'
+                f'template.description.icon = "::/warehouses/icons/wh_{lower}_era_a.tga"\n'
+                f'template.description.previewIcon = "::/warehouses/icons/wh_{lower}_preview_era_a.tga"\n'
                 "return template\n"
             )
             (warehouse_dir / filename).write_text(warehouse_source, encoding="utf-8")
@@ -199,7 +199,6 @@ class CompatibilityGenerator:
                 script = self.scanner.decode(archive.read(f"water/{script_name}"))
                 if not script:
                     raise RuntimeError("Vanilla harbor script is empty or undecodable")
-                import re
                 module_pattern = re.compile(r'"([A-Za-z0-9_./-]+\.module)"')
                 modules = set(module_pattern.findall(script))
                 if "pedestrian_entrance.module" not in modules:
@@ -259,6 +258,18 @@ class CompatibilityGenerator:
             assert r.modifier
             grouped.setdefault(r.modifier, {})[r.runtime_resource_id] = (r.new_year_from, r.new_year_to)
 
+        # Build 40464: the analyzer may retain vanilla 1900 as the target year
+        # for newly split Era-A depot resources. Force only these two exact IDs.
+        depot_targets = (
+            "::/depots/road/road_depot_era_a/road_depot.con.lua",
+            "::/depots/road/tram_depot_era_a/tram_depot.con.lua",
+        )
+        construction_overrides = grouped.setdefault("loadConstruction", {})
+        for rid in depot_targets:
+            if rid not in construction_overrides:
+                raise RuntimeError(f"Required Era-A depot override missing: {rid}")
+            construction_overrides[rid] = (TARGET_YEAR, construction_overrides[rid][1])
+
         # Preserve the original 1925 end date for each Era-A crossing.
         # The runtime callback also matches the resource filename suffix because
         # TF3 can supply different namespace prefixes for vanilla resources.
@@ -267,6 +278,30 @@ class CompatibilityGenerator:
         grouped.setdefault("loadRailroadCrossing", {}).update({
             f"::/railroad_crossing/{suffix}": (TARGET_YEAR, 1925)
             for suffix in crossing_suffixes
+        })
+        # FIX17: patch seven confirmed vanilla harbor modules in place.
+        # No module copies; preserve yearTo=0 and all script references.
+        harbor_module_names = (
+            "small_pier",
+            "medium_pier",
+            "pedestrian_entrance",
+            "passenger_dock_25_25",
+            "passenger_dock_50_12",
+            "passenger_dock_100_25",
+            "passenger_dock_100_50",
+        )
+        grouped.setdefault("loadModule", {}).update({
+            f"::/stations/water/{module}.module.lua": (TARGET_YEAR, 0)
+            for module in harbor_module_names
+        })
+        # FIX19: modify existing Vanilla Era-A warehouse modules in place.
+        # Do not copy module resources into the compatibility namespace.
+        warehouse_module_names = tuple(
+            f"wh_era_a_{cargo.lower()}" for cargo in WAREHOUSE_ERA_A_OVERRIDES.values()
+        )
+        grouped.setdefault("loadModule", {}).update({
+            f"::/warehouses/{module}.module.lua": (TARGET_YEAR, 1940)
+            for module in warehouse_module_names
         })
         # Eleven vanilla Era-A character models (three drivers, eight people).
         # Their metadata availability is 1850..1935; only extend the start year.
@@ -297,10 +332,17 @@ class CompatibilityGenerator:
         if not detected_tf3_build:
             detected_tf3_build = str(patch_state.get("tf3Build") or "").strip()
         # A detected build is not automatically supported, even after regenerating.
-        supported_tf3_build = "40444"  # Validated baseline; update only after testing a release.
+        # This tested compatibility profile targets TF3 Build 40464.
+        # Patch-state can still report 40444 after a game update; runtime health
+        # continues to compare the actual running build against 40464.
+        supported_tf3_build = "40464"
         assert supported_tf3_build in SUPPORTED_TF3_BUILDS
         expected_tf3_build = supported_tf3_build
-        generated_build_verified = detected_tf3_build in SUPPORTED_TF3_BUILDS
+        # Only an independently detected build from the installed executable
+        # may establish verification. Patch-state can be stale after a TF3 update.
+        generated_build_verified = (
+            str(build_info.get("build") or "").strip() == supported_tf3_build
+        )
         LOGGER.info(
             "COMPAT_BUILD detected=%s supported=%s verified=%s source=%s",
             detected_tf3_build or "unknown", supported_tf3_build,
@@ -353,6 +395,22 @@ class CompatibilityGenerator:
             "                if string.sub(name, -#suffix) == suffix then years = candidate; break end",
             "            end",
             "        end",
+            "        if years == nil and modifierName == 'loadModule' then",
+            "            local name = tostring(fileName)",
+            "            for resourceId, candidate in pairs(overrides[modifierName]) do",
+            "                local suffix = string.gsub(resourceId, '^::/stations/water/', '')",
+            "                if string.sub(name, -#suffix) == suffix then years = candidate; break end",
+            "            end",
+            "        end",
+            "        if years == nil and modifierName == 'loadModule' then",
+            "            local name = tostring(fileName)",
+            "            for resourceId, candidate in pairs(overrides[modifierName]) do",
+            "                if string.find(resourceId, '^::/warehouses/') then",
+            "                    local suffix = string.gsub(resourceId, '^::/warehouses/', '')",
+            "                    if string.sub(name, -#suffix) == suffix then years = candidate; break end",
+            "                end",
+            "            end",
+            "        end",
             "        if years == nil and modifierName == 'loadModel' then",
             "            local name = tostring(fileName)",
             "            for resourceId, candidate in pairs(overrides[modifierName]) do",
@@ -364,7 +422,17 @@ class CompatibilityGenerator:
             "        if years == nil then return data end",
             "        local year = years.from",
             "        local yearTo = years.to",
-            "        if modifierName == 'loadRailroadCrossing' then",
+            "        if modifierName == 'loadModule' then",
+            "            local warehouseModule = yearTo == 1940",
+            "            local expectedFrom = warehouseModule and 1850 or 1900",
+            "            local expectedTo = warehouseModule and 1940 or 0",
+            "            if data.availability == nil or data.availability.yearFrom ~= expectedFrom or data.availability.yearTo ~= expectedTo then",
+            "                log.warning('TF3 Early Start: unexpected harbor module availability: ' .. tostring(fileName))", 
+            "                return data",
+            "            end",
+            "            data.availability.yearFrom = year",
+            "            log.message('TF3 Early Start: ' .. (warehouseModule and 'warehouse' or 'harbor') .. ' module ' .. tostring(fileName) .. ' ' .. tostring(expectedFrom) .. ' -> ' .. tostring(year))", 
+            "        elseif modifierName == 'loadRailroadCrossing' then",
             "            if data.availability == nil or data.availability.yearFrom ~= 1850 then",
             '                log.warning("TF3 Early Start: unexpected crossing availability: " .. tostring(fileName))',
             "                return data",
@@ -632,6 +700,22 @@ this compatibility mod with the manager. Keep the mod enabled for early-start sa
             }
             for filename, _ in harbor_templates
         ]
+        harbor_module_manifest = [
+            {"resourceId": f"::/stations/water/{module}.module.lua",
+             "domain": "stations", "category": "Era A", "type": ".module.lua",
+             "modifier": "loadModule", "originalYearFrom": 1900,
+             "newYearFrom": TARGET_YEAR, "originalYearTo": 0, "newYearTo": 0,
+             "locked": True, "sourceType": "vanilla"}
+            for module in harbor_module_names
+        ]
+        warehouse_module_manifest = [
+            {"resourceId": f"::/warehouses/{module}.module.lua",
+             "domain": "warehouses", "category": "Era A", "type": ".module.lua",
+             "modifier": "loadModule", "originalYearFrom": 1850,
+             "newYearFrom": TARGET_YEAR, "originalYearTo": 1940, "newYearTo": 1940,
+             "locked": True, "sourceType": "vanilla"}
+            for module in warehouse_module_names
+        ]
         manifest = {
             "generatorVersion": APP_VERSION,
             "compatibilityFormat": compatibility_format,
@@ -644,7 +728,7 @@ this compatibility mod with the manager. Keep the mod enabled for early-start sa
             "supportedTf3Builds": sorted(SUPPORTED_TF3_BUILDS),
             "generatedBuildVerified": generated_build_verified,
             "targetStartYear": TARGET_YEAR,
-            "overrides": runtime_manifest + warehouse_manifest + crossing_manifest + character_manifest + harbor_manifest,
+            "overrides": runtime_manifest + warehouse_manifest + crossing_manifest + character_manifest + harbor_manifest + harbor_module_manifest + warehouse_module_manifest,
         }
         (output / "overrides.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
         return output

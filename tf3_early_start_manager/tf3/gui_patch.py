@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import binascii
 import hashlib
-import os
-import tempfile
 import logging
+import os
 import shutil
+import tempfile
 import time
 import zipfile
 from pathlib import Path
@@ -45,6 +45,262 @@ class PatchService:
                 return pos
             pos += 4
 
+    def _upgrade_calendar_from_111(self, state: dict, current_hash: str) -> None:
+        """Upgrade a trusted 1.1.1 archive, retaining its original vanilla backup."""
+        from .patch_state import (
+            CALENDAR_CONTEXT,
+            CALENDAR_PATCHED_MIN,
+            CALENDAR_RESOURCE,
+            CALENDAR_VANILLA_MIN,
+            calendar_resource_state,
+        )
+        archive_path = self.installation.gui_zip
+        backup = self.gui_backup()
+        if (not state.get("patchedSha256") or current_hash != state["patchedSha256"]
+                or not state.get("backupSha256")
+                or not state.get("originalSha256")
+                or not backup.is_file()
+                or self.sha256_file(backup) != state["backupSha256"]
+                or state["backupSha256"] != state["originalSha256"]
+                or calendar_resource_state(backup) != "vanilla"
+                or calendar_resource_state(archive_path) != "vanilla"):
+            raise RuntimeError("Untrusted v1.1.1 patch or backup; calendar upgrade blocked.")
+        recorded_exe = state.get("tf3Executable")
+        current_exe = self.tf3_executable_fingerprint()
+        if (not isinstance(recorded_exe, dict) or not recorded_exe.get("sha256")
+                or not current_exe.get("sha256")
+                or self.executable_changed(recorded_exe, current_exe)):
+            raise RuntimeError("TF3 executable baseline changed; calendar upgrade blocked.")
+        with zipfile.ZipFile(archive_path) as z:
+            info = z.getinfo(CALENDAR_RESOURCE)
+            old = z.read(CALENDAR_RESOURCE)
+        if info.compress_type != zipfile.ZIP_STORED:
+            raise RuntimeError("Calendar resource must be stored uncompressed.")
+        marker = old.find(CALENDAR_CONTEXT)
+        if marker < 0:
+            raise RuntimeError("Calendar editor recipe missing.")
+        region = old[marker:marker + 10000]
+        if region.count(CALENDAR_VANILLA_MIN) != 1 or CALENDAR_PATCHED_MIN in region:
+            raise RuntimeError("Calendar minimum is not uniquely identifiable.")
+        offset = marker + region.index(CALENDAR_VANILLA_MIN)
+        new = old[:offset] + CALENDAR_PATCHED_MIN + old[offset + len(CALENDAR_VANILLA_MIN):]
+        if len(new) != len(old):
+            raise RuntimeError("Calendar replacement changed resource size.")
+        raw = bytearray(archive_path.read_bytes())
+        local = info.header_offset
+        if raw[local:local + 4] != b"PK\x03\x04":
+            raise RuntimeError("Calendar local ZIP header invalid.")
+        name_len = int.from_bytes(raw[local + 26:local + 28], "little")
+        extra_len = int.from_bytes(raw[local + 28:local + 30], "little")
+        start = local + 30 + name_len + extra_len
+        end = start + info.compress_size
+        if (raw[local + 30:local + 30 + name_len] != CALENDAR_RESOURCE.encode()
+                or bytes(raw[start:end]) != old):
+            raise RuntimeError("Calendar ZIP payload does not match directory.")
+        central = self.find_central(raw, CALENDAR_RESOURCE)
+        if raw[central:central + 4] != b"PK\x01\x02":
+            raise RuntimeError("Calendar central ZIP header invalid.")
+        crc = binascii.crc32(new) & 0xFFFFFFFF
+        raw[start:end] = new
+        raw[local + 14:local + 18] = crc.to_bytes(4, "little")
+        raw[central + 16:central + 20] = crc.to_bytes(4, "little")
+        upgraded_hash = hashlib.sha256(raw).hexdigest()
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix=".tf3-calendar-upgrade-", suffix=".zip",
+                                             dir=archive_path.parent, delete=False) as stream:
+                temporary = Path(stream.name)
+                stream.write(raw)
+            with zipfile.ZipFile(temporary) as check:
+                if check.read(CALENDAR_RESOURCE) != new or check.getinfo(CALENDAR_RESOURCE).CRC != crc:
+                    raise RuntimeError("Calendar upgrade ZIP verification failed.")
+            if calendar_resource_state(temporary) != "patched":
+                raise RuntimeError("Calendar upgrade verification failed.")
+            if self.sha256_file(archive_path) != current_hash:
+                raise RuntimeError("gui.zip changed during calendar upgrade.")
+            upgraded_state = dict(state)
+            upgraded_state.update(patchedSha256=upgraded_hash, managerVersion=APP_VERSION,
+                                  calendarPatchVersion=1, upgradedFrom="1.1.1",
+                                  revalidatedAtUnix=int(time.time()))
+            # Validate state serializability before changing game files.
+            import json
+            json.dumps(upgraded_state)
+            os.replace(temporary, archive_path)
+            temporary = None
+            try:
+                self.save_patch_state(upgraded_state)
+            except Exception:
+                # The previous archive is deterministically recoverable by undoing
+                # this single same-length byte edit; do not touch the vanilla backup.
+                if self.sha256_file(archive_path) == upgraded_hash:
+                    rollback = archive_path.with_name(".tf3-calendar-rollback.tmp")
+                    try:
+                        with rollback.open("wb") as stream:
+                            stream.write(self._reverse_calendar_bytes(raw, start, end, old, local, central, info.CRC))
+                        if self.sha256_file(rollback) != current_hash:
+                            raise RuntimeError("Calendar rollback verification failed.")
+                        os.replace(rollback, archive_path)
+                    finally:
+                        if rollback.exists():
+                            rollback.unlink()
+                raise
+            self.invalidate_health_cache("calendar-upgrade-completed")
+        finally:
+            if temporary is not None and temporary.exists():
+                temporary.unlink()
+
+    @staticmethod
+    def _reverse_calendar_bytes(raw: bytearray, start: int, end: int, old: bytes,
+                                local: int, central: int, original_crc: int) -> bytes:
+        restored = bytearray(raw)
+        restored[start:end] = old
+        restored[local + 14:local + 18] = original_crc.to_bytes(4, "little")
+        restored[central + 16:central + 20] = original_crc.to_bytes(4, "little")
+        return bytes(restored)
+
+    def install_calendar_callback_diagnostic(self) -> None:
+        """Opt-in, fail-closed, same-size UG ZIP byte patch. Never repack gui.zip."""
+        import json
+
+        from .patch_state import CALENDAR_RESOURCE, calendar_resource_state
+
+        archive_path = self.installation.gui_zip
+        state = self.load_patch_state()
+        current_hash = self.sha256_file(archive_path)
+        backup = self.gui_backup()
+        exe = self.tf3_executable_fingerprint()
+        if (current_hash != state.get("patchedSha256")
+                or not state.get("backupSha256") or not state.get("originalSha256")
+                or not backup.is_file()
+                or self.sha256_file(backup) != state["backupSha256"]
+                or state["backupSha256"] != state["originalSha256"]
+                or calendar_resource_state(backup) != "vanilla"
+                or calendar_resource_state(archive_path) != "patched"
+                or self.executable_changed(state.get("tf3Executable", {}), exe)):
+            raise RuntimeError("Diagnostic requires an intact trusted 1.1.2 patch and backup.")
+        if state.get("calendarDiagnostic") == "callback-v3-compact-byte":
+            return
+
+        with zipfile.ZipFile(archive_path) as archive:
+            info = archive.getinfo(CALENDAR_RESOURCE)
+            old = archive.read(CALENDAR_RESOURCE)
+        if info.compress_type != zipfile.ZIP_STORED or info.file_size != info.compress_size:
+            raise RuntimeError("Diagnostic requires a STORED calendar resource.")
+        if b"CALENDAR_DIAG" in old:
+            raise RuntimeError("Unexpected existing diagnostic: refusing patch.")
+        original = (b"local makeCmd = function(newState : GameBarWidgets.DateState) : Command<GameSetDateCommandData>, nil\n"
+                    b"\t\tlocal date = api.type.Date.new(newState.year, newState.month, newState.day)\n"
+                    b"\t\treturn api.cmd.makeGameSetDateCmd(date)\n\tend")
+        # Callback signature comes from engine_react_util.useStepState in Build 40444.
+        # Observe only: do not alter the command or read engine state in callback.
+        replacement = (b"local makeCmd = function(newState : GameBarWidgets.DateState) : Command<GameSetDateCommandData>, (function(GameSetDateCommandData, boolean, {{Engine.Entity, Engine.Revision}}))\n"
+                       b"\t\tlocal date = api.type.Date.new(newState.year, newState.month, newState.day)\n"
+                       b"\t\tlog.message(\"YR=\" .. tostring(newState.year))\n"
+                       b"\t\tlocal cb = function(_ : GameSetDateCommandData, ok : boolean, _e : {{Engine.Entity, Engine.Revision}})\n"
+                       b"\t\t\tlog.message(\"OK=\" .. tostring(ok))\n"
+                       b"\t\tend\n"
+                       b"\t\treturn api.cmd.makeGameSetDateCmd(date), cb\n\tend")
+        start = old.find(b"local CalendarEditorDateControl = react.RegisterRecipe(")
+        end = old.find(b"local CalendarEditor = react.RegisterRecipe(", start)
+        if start < 0 or end <= start or old[start:end].count(original) != 1:
+            raise RuntimeError("Calendar callback recipe differs from verified baseline.")
+        region = old[start:end]
+        changed = region.replace(original, replacement, 1)
+        surplus = len(changed) - len(region)
+        if surplus <= 0:
+            raise RuntimeError("Unexpected diagnostic length; refusing patch.")
+        # Reclaim only indentation tabs, preserving every newline, token and
+        # executable statement. Never touch the diagnostic's newly added code.
+        # Refuse if this specific recipe cannot accommodate the callback.
+        before, after = region.split(original, 1)
+        def trim_indent(data: bytes, remaining: int) -> tuple[bytes, int]:
+            lines = data.splitlines(keepends=True)
+            result = []
+            for line in lines:
+                prefix = len(line) - len(line.lstrip(b"\t"))
+                # Leave one indentation tab where present for readability.
+                take = min(remaining, max(0, prefix - 1))
+                result.append(line[take:])
+                remaining -= take
+            return b"".join(result), remaining
+        before, remaining = trim_indent(before, surplus)
+        after, remaining = trim_indent(after, remaining)
+        if remaining:
+            raise RuntimeError("Not enough harmless indentation in calendar recipe; no changes made.")
+        new_region = before + replacement + after
+        if len(new_region) != len(region):
+            raise RuntimeError("Calendar recipe size invariant failed.")
+        new = old[:start] + new_region + old[end:]
+        if len(new) != len(old) or new[:start] != old[:start] or new[end:] != old[end:]:
+            raise RuntimeError("Calendar resource byte boundary invariant failed.")
+
+        original_archive = archive_path.read_bytes()
+        raw = bytearray(original_archive)
+        original_size = len(raw)
+        local = info.header_offset
+        if raw[local:local + 4] != b"PK\x03\x04":
+            raise RuntimeError("Invalid local ZIP header.")
+        name_len = int.from_bytes(raw[local + 26:local + 28], "little")
+        extra_len = int.from_bytes(raw[local + 28:local + 30], "little")
+        payload_start = local + 30 + name_len + extra_len
+        payload_end = payload_start + info.compress_size
+        if (bytes(raw[local + 30:local + 30 + name_len]) != CALENDAR_RESOURCE.encode()
+                or bytes(raw[payload_start:payload_end]) != old):
+            raise RuntimeError("ZIP local payload mismatch.")
+        central = self.find_central(raw, CALENDAR_RESOURCE)
+        if raw[central:central + 4] != b"PK\x01\x02":
+            raise RuntimeError("Invalid central ZIP header.")
+        crc = binascii.crc32(new) & 0xffffffff
+        raw[payload_start:payload_end] = new
+        raw[local + 14:local + 18] = crc.to_bytes(4, "little")
+        raw[central + 16:central + 20] = crc.to_bytes(4, "little")
+        if len(raw) != original_size:
+            raise RuntimeError("ZIP size invariant failed.")
+        if (int.from_bytes(raw[local + 14:local + 18], "little") != crc
+                or int.from_bytes(raw[central + 16:central + 20], "little") != crc
+                or bytes(raw[payload_start:payload_end]) != new):
+            raise RuntimeError("Diagnostic CRC/payload invariant failed.")
+        new_hash = hashlib.sha256(raw).hexdigest()
+        new_state = dict(state)
+        new_state.update(patchedSha256=new_hash, calendarDiagnostic="callback-v3-compact-byte",
+                         managerVersion=APP_VERSION, revalidatedAtUnix=int(time.time()))
+        json.dumps(new_state)
+        staged = None
+        try:
+            with tempfile.NamedTemporaryFile(dir=archive_path.parent, prefix=".tf3-diag-byte-",
+                                             suffix=".zip", delete=False) as stream:
+                staged = Path(stream.name)
+                stream.write(raw)
+            with zipfile.ZipFile(staged) as check:
+                checked_info = check.getinfo(CALENDAR_RESOURCE)
+                if (check.read(CALENDAR_RESOURCE) != new or checked_info.CRC != crc
+                        or checked_info.header_offset != info.header_offset):
+                    raise RuntimeError("Diagnostic staged ZIP validation failed.")
+            if self.sha256_file(staged) != new_hash or self.sha256_file(archive_path) != current_hash:
+                raise RuntimeError("Diagnostic SHA-256 or concurrent modification check failed.")
+            os.replace(staged, archive_path)
+            staged = None
+            try:
+                self.save_patch_state(new_state)
+            except Exception:
+                # Restore the exact prior bytes, not the vanilla backup.
+                if self.sha256_file(archive_path) == new_hash:
+                    rollback = None
+                    try:
+                        with tempfile.NamedTemporaryFile(dir=archive_path.parent, prefix=".tf3-diag-rollback-",
+                                                         suffix=".zip", delete=False) as stream:
+                            rollback = Path(stream.name)
+                            stream.write(original_archive)
+                        os.replace(rollback, archive_path)
+                    finally:
+                        if rollback is not None:
+                            rollback.unlink(missing_ok=True)
+                raise
+            self.invalidate_health_cache("calendar-callback-diagnostic-installed")
+        finally:
+            if staged is not None:
+                staged.unlink(missing_ok=True)
+
     def patch_gui(self) -> None:
         self.invalidate_health_cache("patch-gui-start")
         assert self.installation
@@ -55,11 +311,24 @@ class PatchService:
         history = list(state.get("history", [])) if isinstance(state.get("history"), list) else []
         current_generation = int(state.get("currentGeneration", 0) or 0)
         if current_gui_state == "patched":
+            from .patch_state import calendar_resource_state
+            calendar_state = calendar_resource_state(self.installation.gui_zip)
+            if calendar_state == "unknown":
+                raise RuntimeError("Unknown calendar resource. Automatic upgrade is blocked.")
             if current_gui_hash == state.get("patchedSha256"):
                 backup = self.gui_backup()
                 expected_backup = state.get("backupSha256")
-                if not backup.is_file() or (expected_backup and self.sha256_file(backup) != expected_backup):
+                if (not expected_backup or not backup.is_file()
+                        or self.sha256_file(backup) != expected_backup
+                        or self.sha256_file(backup) != state.get("originalSha256")
+                        or calendar_resource_state(backup) != "vanilla"):
                     raise RuntimeError("Patched gui.zip is known, but its Vanilla backup is missing or does not match the recorded hash.")
+                if calendar_state == "vanilla":
+                    self._upgrade_calendar_from_111(state, current_gui_hash)
+                    return
+                if os.environ.get("TF3_CALENDAR_CALLBACK_DIAG") == "1":
+                    self.install_calendar_callback_diagnostic()
+                    return
                 state["format"] = PATCH_STATE_FORMAT
                 state["tf3Executable"] = current_exe
                 state["tf3Build"] = current_exe.get("build") or self.tf3_build_version() or None
@@ -73,8 +342,8 @@ class PatchService:
                 return
             raise RuntimeError("Patched gui.zip has no matching trusted baseline. Revert or verify the installation before continuing.")
         if current_gui_state == "legacy_1850":
-            from .legacy_verification import verify_legacy, log_diagnostics
-            from .recovery_policy import Evidence, Action, decide
+            from .legacy_verification import log_diagnostics, verify_legacy
+            from .recovery_policy import Action, Evidence, decide
             backup = self.gui_backup()
             verified = verify_legacy(self.installation.gui_zip, backup, state, current_exe.get("sha256"))
             log_diagnostics(verified, manager_version=APP_VERSION,
@@ -246,4 +515,3 @@ class PatchService:
         finally:
             if temporary is not None and temporary.exists():
                 temporary.unlink()
-

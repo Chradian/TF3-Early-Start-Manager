@@ -22,6 +22,31 @@ GUI_LEGACY_1850_BYTES = b"local YearParams = {1850, 2020, 10}"
 GUI_DEFAULT_INDEX_VANILLA = b"yearScriptParam.defaultIndex = 1"
 GUI_DEFAULT_INDEX_PATCHED = b"yearScriptParam.defaultIndex = 6"
 GUI_MIGRATION_MARKER = b'tf3EarlyStart1800IndexMigrated'
+CALENDAR_RESOURCE = "gui/game_bar/game_bar_widgets.tl"
+CALENDAR_VANILLA_MIN = b"min = 1900.0,"
+CALENDAR_PATCHED_MIN = b"min = 1800.0,"
+CALENDAR_CONTEXT = b"CalendarEditorDateControl"
+
+def calendar_resource_state(archive_path: Path) -> str:
+    """Fail closed on unknown calendar resources; never edit or guess a date."""
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            data = archive.read(CALENDAR_RESOURCE)
+    except (OSError, KeyError, zipfile.BadZipFile, RuntimeError):
+        return "unknown"
+    marker = data.find(CALENDAR_CONTEXT)
+    if marker < 0:
+        return "unknown"
+    # Restrict inspection to the calendar recipe, not other numeric controls.
+    region = data[marker:marker + 10000]
+    vanilla = region.count(CALENDAR_VANILLA_MIN)
+    patched = region.count(CALENDAR_PATCHED_MIN)
+    if vanilla == 1 and patched == 0:
+        return "vanilla"
+    if patched == 1 and vanilla == 0:
+        return "patched"
+    return "unknown"
+
 PATCH_STATE_FORMAT = 3
 
 class PatchService:
@@ -77,6 +102,42 @@ class PatchService:
         executable = self.tf3_executable()
         if executable is None or not executable.is_file():
             return {}
+        # FIX10: TF3 native SDL build identifier is in SDL2.dll on Build 40464.
+        # Scan only the DLL beside the selected game EXE, never system DLLs.
+        dll = executable.parent / "SDL2.dll"
+        sdl_pattern = re.compile(
+            rb"SDL-tf3-(release|testing|development)-(\d{5,8})-\d+-g([0-9a-fA-F]{7,40})(?![0-9a-fA-F])",
+            re.IGNORECASE,
+        )
+        if dll.is_file():
+            try:
+                dll_bytes = dll.read_bytes()
+                found = {(m.group(1).decode("ascii").lower(),
+                          m.group(2).decode("ascii"), m.group(3).decode("ascii").lower())
+                         for m in sdl_pattern.finditer(dll_bytes)}
+                if len(found) == 1:
+                    kind, build, commit = found.pop()
+                    # Reject contradictory native identifiers in the EXE.
+                    try:
+                        exe_ids = {(m.group(1).decode("ascii").lower(), m.group(2).decode("ascii"))
+                                   for m in sdl_pattern.finditer(executable.read_bytes())}
+                    except OSError:
+                        exe_ids = set()
+                    if exe_ids and exe_ids != {(kind, build)}:
+                        LOGGER.error("TF3_BUILD conflicting EXE and SDL2.dll identifiers")
+                        return {}
+                    result = {"build": build, "buildType": kind, "commit": commit,
+                              "identifier": f"SDL-tf3-{kind}-{build}-0-g{commit}",
+                              "source": "SDL2.dll/native-identifier"}
+                    LOGGER.info("TF3_BUILD detected build=%s type=%s source=%s", build, kind, result["source"])
+                    self._tf3_build_info_cache = dict(result)
+                    return result
+                if len(found) > 1:
+                    LOGGER.error("TF3_BUILD conflicting SDL2.dll native identifiers")
+                    return {}
+            except OSError as exc:
+                LOGGER.warning("TF3_BUILD cannot read SDL2.dll: %s", exc)
+
         try:
             data = executable.read_bytes()
         except OSError:
@@ -128,6 +189,41 @@ class PatchService:
                 if 10000 <= candidate <= 99999999:
                     return result_from_match(build_match, "product-metadata-window")
 
+        # Historical v0.9.27 SDL build identifier, with bounded separators.
+        # Require TF3 and a build type; never infer from a bare number.
+        sdl = re.compile(
+            rb"(?:SDL[\x00\s_-]{0,8})?tf3[\x00\s_-]{1,8}"
+            rb"(release|testing|development)[\x00\s_-]{1,8}"
+            rb"(\d{5,8})[\x00\s_-]{1,8}\d+[\x00\s_-]{0,8}g([0-9a-fA-F]{7,40})",
+            re.IGNORECASE,
+        )
+        match = sdl.search(data)
+        if match:
+            build = match.group(2).decode("ascii")
+            kind = match.group(1).decode("ascii").lower()
+            commit = match.group(3).decode("ascii")
+            result = {"build": build, "buildType": kind, "commit": commit,
+                      "identifier": f"SDL-tf3-{kind}-{build}-0-g{commit}",
+                      "source": "sdl-native"}
+            LOGGER.info("TF3_BUILD detected build=%s type=%s source=sdl-native", build, kind)
+            self._tf3_build_info_cache = dict(result)
+            return result
+
+        # Fallback to Windows PE version information when the embedded product
+        # metadata layout changes. Never infer a build from an arbitrary number.
+        versions = self.windows_file_version(executable)
+        candidates = set()
+        for value in versions.values():
+            parts = re.findall(r"(?<!\d)\d{5,8}(?!\d)", value)
+            candidates.update(part for part in parts if part in {"40444", "40464"})
+        if len(candidates) == 1:
+            build = candidates.pop()
+            result = {"build": build, "buildType": "", "commit": "",
+                      "identifier": f"transportfever3/64-bit/{build}",
+                      "source": "windows-version-resource"}
+            LOGGER.info("TF3_BUILD detected build=%s source=%s", build, result["source"])
+            self._tf3_build_info_cache = dict(result)
+            return result
         LOGGER.warning(
             "TF3_BUILD product metadata not found in %s size=%d",
             executable, len(data),
@@ -251,6 +347,11 @@ class PatchService:
             return "legacy", "Patch state format is unsupported. If the recorded patch and backup match, Revert can safely restore it. Otherwise verify the selected TF3 installation and inspect its gui.zip; unknown patches cannot be overwritten."
         exe_changed = self.executable_changed(state.get("tf3Executable", {}), current_exe)
         if current_gui_hash == state.get("patchedSha256") and gui_state == "patched":
+            calendar = calendar_resource_state(self.installation.gui_zip)
+            if calendar == "unknown":
+                return "changed", "Calendar resource is unknown; automatic patching blocked."
+            if calendar == "vanilla":
+                return "legacy", "Trusted v1.1.1 patch detected. Install patch to upgrade calendar to 1800."
             if exe_changed:
                 return "exe_changed_patch_intact", "TF3 executable changed, but the recorded patched gui.zip is still intact. Revalidate to register the new game version."
             return "verified", "TF3 executable and patched gui.zip match the recorded fingerprints."
@@ -307,6 +408,12 @@ class PatchService:
             raise RuntimeError("Current gui.zip is not the recorded patch. No backup was restored.")
         if not backup.is_file() or not state.get("backupSha256") or not state.get("originalSha256"):
             raise RuntimeError("Trusted vanilla backup or its fingerprints are missing.")
+        # Never restore an archive with a missing or unrecognized calendar recipe.
+        # This also prevents accidental use of a backup from an incompatible TF3 build.
+        if calendar_resource_state(self.installation.gui_zip) == "unknown":
+            raise RuntimeError("Current gui.zip calendar resource is unknown; refusing restore.")
+        if calendar_resource_state(backup) != "vanilla":
+            raise RuntimeError("Trusted backup must contain the original calendar resource.")
         backup_hash = self.sha256_file(backup)
         if backup_hash != state["backupSha256"] or backup_hash != state["originalSha256"]:
             raise RuntimeError("Vanilla backup hash does not match recorded original; refusing restore.")

@@ -957,6 +957,8 @@ class MainWindow(QMainWindow):
                 resource.locked = True
 
     def install_current_overrides(self) -> None:
+        if not self.confirm_supported_build_for_patch():
+            return
         self.invalidate_health_cache("compat-update-start")
         try:
             LOGGER.info("INSTALL_COMPAT start")
@@ -1085,9 +1087,35 @@ class MainWindow(QMainWindow):
 
 
 
+    def confirm_supported_build_for_patch(self) -> bool:
+        """Single fail-closed guard for Easy and Advanced write operations."""
+        info = self.tf3_build_info()
+        build = str(info.get("build") or "")
+        source = str(info.get("source") or "unknown")
+        if build != "40464" or info.get("buildType") in ("testing", "development"):
+            QMessageBox.warning(self, "TF3 Build-Prüfung",
+                f"Erkannt: {build or 'unbekannt'} ({source}).\n"
+                "Nur der getestete Release-Build 40464 ist freigegeben. "
+                "Es wurden keine Patch-Dateien verändert.")
+            return False
+        state = self.load_patch_state()
+        previous = state.get("tf3Executable") or {}
+        current = self.tf3_executable_fingerprint()
+        if isinstance(previous, dict) and previous.get("sha256") and previous["sha256"] != current.get("sha256"):
+            response = QMessageBox.question(self, "TF3 wurde aktualisiert",
+                f"Die EXE hat sich verändert. Neuer erkannter Build: {build} ({source}).\n"
+                "Bestätigen, dass du die Änderung gesehen hast? "
+                "Die bestehenden Backup- und Patch-Sicherheitsprüfungen bleiben aktiv.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            return response == QMessageBox.StandardButton.Yes
+        return True
+
     def install_easy_patch(self) -> None:
         if not self.installation:
             QMessageBox.warning(self, self.tr("dialogs.patch_title"), self.tr("dialogs.configure_tf3_first"))
+            return
+        if not self.confirm_supported_build_for_patch():
             return
         try:
             before_health, _ = self.patch_health()

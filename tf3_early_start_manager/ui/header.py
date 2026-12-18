@@ -1,9 +1,9 @@
 from __future__ import annotations
 from tf3_early_start_manager.version import APP_NAME, APP_VERSION
-from pathlib import Path
+import logging
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame,QHBoxLayout,QLabel,QPushButton,QVBoxLayout,QWidget
-from tf3_early_start_manager.compatibility.analyzer import EARLY_START_CAR_PRESET, EARLY_START_CONSTRUCTION_PRESET
+from tf3_early_start_manager.compatibility.analyzer import EARLY_START_CAR_PRESET, EARLY_START_CONSTRUCTION_PRESET, EARLY_START_REQUIRED_VEHICLE_IDS
 WAREHOUSE_OVERRIDE_IDS={f"::/warehouses/{name}":1800 for name in ("warehouse_era_a_bulk.metacon.tl","warehouse_era_a_flatbed.metacon.tl","warehouse_era_a_goods.metacon.tl","warehouse_era_a_liquid.metacon.tl","warehouse_era_a_universal.metacon.tl")}
 
 class HeaderController:
@@ -187,6 +187,8 @@ class HeaderController:
             self.sync_header_status()
             return
         self.easy_game.setText(self.tr("health.game_detected", distribution=self.installation.distribution, path=self.installation.root))
+        build_info = self.tf3_build_info()
+        self.easy_game.setText(self.easy_game.text() + f" | Build: {build_info.get('build') or 'unbekannt'} ({build_info.get('source') or 'keine Erkennung'})")
         state = self.gui_state(); patch_health, patch_detail = self.patch_health()
         labels = {
             "verified": self.tr("health.patch_verified"),
@@ -206,29 +208,33 @@ class HeaderController:
             self.easy_mod.setText(self.tr("health.compat_installed", count=count))
         else:
             self.easy_mod.setText(self.tr("health.compat_missing"))
-        build_mismatch = False
-        required = {}
-        # Use scanned runtime IDs because Easy Mode also contains historical
-        # player vehicles outside vehicle/car (bus/tram/truck categories).
-        for resource in self.resources:
-            vehicle_id = Path(resource.internal_path).stem.split(".")[0]
-            if resource.domain == "vehicle" and vehicle_id in EARLY_START_CAR_PRESET:
-                required[resource.resource_id] = EARLY_START_CAR_PRESET[vehicle_id]
-        # AI coaches are known canonical vehicle/car resources even before a scan.
+        # Validate the canonical Build-40464 Early Start profile, not whatever
+        # happens to be present in a possibly stale or partial content scan.
+        required = dict(EARLY_START_REQUIRED_VEHICLE_IDS)
         for coach_id in ("coach_01", "coach_02", "coach_03", "coach_04", "coach_05", "coach_06"):
-            required.setdefault(
-                f"::/vehicle/car/{coach_id}/{coach_id}.mdl",
-                EARLY_START_CAR_PRESET[coach_id],
-            )
+            required[f"::/vehicle/car/{coach_id}/{coach_id}.mdl"] = EARLY_START_CAR_PRESET[coach_id]
         required.update(EARLY_START_CONSTRUCTION_PRESET)
         required["::/stations/water/harbor_modular_era_a_small.metacon.tl"] = 1800
         required["::/stations/water/harbor_modular_era_a_large.metacon.tl"] = 1800
         required.update(WAREHOUSE_OVERRIDE_IDS)
-        actual = {x.get("resourceId"): x.get("newYearFrom") for x in manifest.get("overrides", []) if isinstance(x, dict)}
-        profile_ok = all(actual.get(k) == v for k, v in required.items())
+        actual = {
+            x.get("resourceId"): x.get("newYearFrom")
+            for x in manifest.get("overrides", []) if isinstance(x, dict)
+        }
+        missing = sorted(k for k in required if k not in actual)
+        incorrect = sorted((k, actual[k], required[k]) for k in required
+                           if k in actual and actual[k] != required[k])
+        profile_ok = mod_ok and not missing and not incorrect
+        expected_build = str(manifest.get("expectedTf3Build") or "")
+        build_mismatch = bool(expected_build) and expected_build != "40464"
+        build_unverified = manifest.get("generatedBuildVerified") is not True
+        logger = logging.getLogger("tf3_early_start_manager")
+        if missing or incorrect or build_mismatch or build_unverified:
+            logger.warning("EARLY_START_PROFILE missing=%s incorrect=%s expectedBuild=%s verified=%s",
+                           missing, incorrect, expected_build, manifest.get("generatedBuildVerified"))
         self.easy_profile.setText(self.tr("health.profile_ready") if profile_ok else self.tr("health.profile_missing"))
         if patch_health == "verified" and profile_ok and not build_mismatch:
-            self.easy_overall.setText(self.tr("health.ready"))
+            self.easy_overall.setText(self.tr("health.ready") if not build_unverified else self.tr("health.ready") + " (Build 40464 nicht automatisch verifiziert)")
             self.easy_overall.setStyleSheet("color:#6edb97;font-weight:700;font-size:13pt")
         elif state == "vanilla" and not mod_ok:
             self.easy_overall.setText(self.tr("health.vanilla"))
